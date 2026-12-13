@@ -136,7 +136,11 @@ apk --keys-dir "$keys" --no-network add ./luci-app-xtm330-0.8.0-r4.apk
 
 The install hook enables and starts the service. To test a higher
 package revision, use the same `apk add` command with the new filename.
-The upgrade hook is designed to preserve the boot enable flag and restart enabled services.
+The upgrade hook checks whether autostart is enabled. In the
+[individual upgrade from 0.8.0-r3 to 0.8.0-r4](test-report.md#individual-signed-upgrade-on-2026-12-13),
+`xtm330-history` restarted when running with autostart enabled.
+When stopped with autostart disabled, it stayed stopped and disabled.
+Stopping the service alone leaves its autostart setting unchanged.
 
 ## Existing manual installations
 
