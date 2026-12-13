@@ -101,7 +101,7 @@ Both sensors were mapped to PWM1. Anonymous RPC access was denied.
 LuCI registered the menu entry and served the installed JS and CSS.
 The LCD service remained running. Browser layout checks used the device's
 Bootstrap stylesheet and a captured live response at 390 and 1280 pixels.
-The authenticated LuCI page still needs a visual check.
+The operator also confirmed the updated layout in the authenticated LuCI view.
 
 ## Manual removal
 
