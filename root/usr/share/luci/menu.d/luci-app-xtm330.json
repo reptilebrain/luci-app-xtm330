@@ -9,18 +9,18 @@
         "title": "XTM 330 LCD",
         "order": 55,
         "action": { "type": "view", "path": "system/xtm330" },
-        "depends": { "acl": [ "luci-app-xtm330-settings" ], "fs": { "/etc/config/xtm330-lcd": "file" } }
+        "depends": { "acl": [ "luci-app-xtm330-settings" ], "fs": { "/etc/config/xtm330-lcd": "file", "/usr/sbin/xtm330-lcd": "executable", "/etc/init.d/xtm330-lcd": "executable" } }
     },
     "admin/system/xtm330-fan": {
         "title": "XTM 330 Fan",
         "order": 56,
         "action": { "type": "view", "path": "system/xtm330-fan" },
-        "depends": { "acl": [ "luci-app-xtm330-fan" ], "fs": { "/etc/init.d/xtm330_fan": "file" } }
+        "depends": { "acl": [ "luci-app-xtm330-fan" ], "fs": { "/etc/init.d/xtm330_fan": "executable" } }
     },
     "admin/system/xtm330-menu": {
         "title": "XTM 330 Menu",
         "order": 57,
         "action": { "type": "view", "path": "system/xtm330-menu" },
-        "depends": { "acl": [ "luci-app-xtm330-settings" ], "fs": { "/etc/config/xtm330-lcd": "file" } }
+        "depends": { "acl": [ "luci-app-xtm330-settings" ], "fs": { "/etc/config/xtm330-lcd": "file", "/usr/sbin/xtm330-lcd": "executable", "/etc/init.d/xtm330-lcd": "executable" } }
     }
 }

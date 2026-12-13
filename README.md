@@ -18,6 +18,29 @@ be missed. History lives in /tmp/xtm330-history on tmpfs, survives a page
 reload and clears on reboot. Empty space before the first sample means
 no data was recorded. Collection continues with the browser closed.
 
+## Component detection
+
+**Status → XTM330** checks the installed components every five seconds
+using the existing status RPC. The seven ports and cooling charts work
+independently of both optional components.
+
+| Local files | Features |
+| --- | --- |
+| Executable `/usr/sbin/xtm330-lcd` | Virtual LCD, keys and indicators |
+| LCD binary, executable `/etc/init.d/xtm330-lcd` and `/etc/config/xtm330-lcd` | LCD settings and menu editor |
+| Executable `/etc/init.d/xtm330_fan` | Fan curve editor |
+
+An installed LCD service that stops responding stays visible as offline.
+If the binary is removed, the dashboard stops polling it. Fan detection
+checks installation only. The driver readings, curve validation and access
+controls still determine whether changes can be applied.
+
+After adding or removing a component, reload LuCI to refresh the System
+menu. If manual installation left stale menu entries, invalidate the LuCI
+menu index cache and reload the page. A stopped service and a missing
+component can be distinguished with `ubus call luci.xtm330 status` and
+`ubus call luci.xtm330.panel status`.
+
 ## Ethernet ports
 
 Select a jack on **Status → XTM330** with a click, tap or keyboard to see

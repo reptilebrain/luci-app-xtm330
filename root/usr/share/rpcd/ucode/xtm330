@@ -1,6 +1,6 @@
 'use strict';
 
-import { readfile, readlink } from 'fs';
+import { readfile, readlink, stat } from 'fs';
 
 const base = '/sys/bus/i2c/devices/0-002d/';
 
@@ -25,11 +25,28 @@ function curve(sensor) {
     return points;
 }
 
+function executable(path) {
+    const file = stat(path);
+    return file?.type == 'file' && (file.mode & 0100) != 0;
+}
+
+function components() {
+    const lcd = executable('/usr/sbin/xtm330-lcd');
+    return {
+        lcd: lcd,
+        settings: lcd && executable('/etc/init.d/xtm330-lcd') &&
+            stat('/etc/config/xtm330-lcd')?.type == 'file',
+        fan: executable('/etc/init.d/xtm330_fan')
+    };
+}
+
 function status(request) {
+    // The local history sampler calls status without an RPC request.
+    const installed = request ? components() : null;
     const model = trim(readfile('/tmp/sysinfo/model') || '');
     const chip = trim(readfile(base + 'name') || '');
     if (model != 'WatchGuard XTM 330 (NC5AE7)' || chip != 'w83793')
-        return { available: false, model: model, chip: chip };
+        return { available: false, components: installed, model: model, chip: chip };
 
     let result = {
         at: time(),
@@ -45,6 +62,7 @@ function status(request) {
         map6: reading('temp6_auto_channels_pwm', 0, 255)
     };
     if (request) {
+        result.components = installed;
         result.curve5 = curve(5);
         result.curve6 = curve(6);
         if (request.args?.history)

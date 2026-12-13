@@ -27,7 +27,7 @@ let response = ok, refresh, calls = 0, immediate = true;
 let refreshPorts, portData = { uptime:10, ports:[1000,100,0,0,0,0,10].map(speed => ({
     speed, link:speed ? 'up':'down', master:'br-lan', duplex:'full', rx:50000000000, tx:0
 })) };
-let panelRefresh, action, access = true;
+let panelReads = 0, panelRefresh, action, access = true;
 let panel = { online:true, rows:[' One ', ' Two '], page:0, light:1 };
 const rpc = { declare(spec) {
     if (spec.object === 'session') return async () => access;
@@ -36,6 +36,7 @@ const rpc = { declare(spec) {
             action = a;
             return { ...panel, page:1, remote:1, key:({up:1,down:2,left:4,right:8})[a] };
         }
+        panelReads++;
         return panel;
     };
     assert.equal(spec.object, 'luci.xtm330');
@@ -43,7 +44,7 @@ const rpc = { declare(spec) {
     assert.equal(spec.method, 'status');
     return async () => { calls++; if (!response) throw Error('offline'); return response; };
 } };
-const poll = { add(fn, interval) { if (interval === 1) { if (fn.name === 'refreshPorts') refreshPorts = fn; else panelRefresh = fn; return; }
+const poll = { remove(fn) { if (fn === panelRefresh) panelRefresh = null; }, add(fn, interval) { if (interval === 1) { if (fn.name === 'refreshPorts') refreshPorts = fn; else panelRefresh = fn; return; }
     assert.equal(interval, 5); refresh = fn; if (immediate) fn(); } };
 const app = Function('view','rpc','poll','L','E','_','document',src)(
     { extend: v => v }, rpc, poll, { resource: p => p }, E, x => x,
@@ -190,6 +191,46 @@ async function test() {
     const perms = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-app-xtm330-panel.json'))['luci-app-xtm330-panel'];
     assert.deepEqual(perms.read.ubus, { 'luci.xtm330.panel': ['status'] });
     assert.deepEqual(perms.write.ubus, { 'luci.xtm330.panel': ['control'] });
+    const menu = JSON.parse(fs.readFileSync('root/usr/share/luci/menu.d/luci-app-xtm330.json'));
+    for (const suffix of ['', '-menu'])
+        assert.deepEqual(menu['admin/system/xtm330'+suffix].depends.fs, {
+            '/etc/config/xtm330-lcd':'file', '/usr/sbin/xtm330-lcd':'executable',
+            '/etc/init.d/xtm330-lcd':'executable'
+        });
+    assert.equal(menu['admin/system/xtm330-fan'].depends.fs['/etc/init.d/xtm330_fan'],'executable');
+    assert.equal(menu['admin/status/xtm330'].depends.fs,undefined);
+    access = true;
+    for (const lcd of [false,true]) for (const fan of [false,true]) {
+        panelRefresh = null;
+        const before = panelReads;
+        response = {...ok,components:{lcd,settings:lcd,fan}};
+        const view = await app.render();
+        assert.equal(!!findPanel(view,'screen'),lcd);
+        assert.equal(!!panelRefresh,lcd);
+        assert.equal(panelReads-before,lcd ? 1 : 0);
+        assert.equal(all(view).filter(e=>e.attrs.class==='fp-port').length,7);
+        assert.ok(view.textContent.includes('Fan control · '+(fan?'Installed':'Not installed')));
+        assert.match(view.textContent,/1844 RPM/);
+    }
+    const dynamic = await app.render();
+    const oldPort = findPanel(dynamic,'port');
+    const oldRefresh = panelRefresh;
+    response = {available:false,components:{lcd:false,settings:false,fan:true}};
+    await refresh();
+    assert.equal(panelRefresh,null);
+    assert.equal(findPanel(dynamic,'screen'),undefined);
+    const before = panelReads;
+    await oldRefresh();
+    assert.equal(panelReads,before);
+    response = null;
+    await refresh();
+    assert.equal(panelRefresh,null);
+    response = {...ok,components:{lcd:true,settings:false,fan:false}};
+    await refresh();
+    assert.match(dynamic.textContent,/Settings unavailable/);
+    assert.equal(findPanel(dynamic,'port'),oldPort);
+    assert.ok(findPanel(dynamic,'screen'));
+    assert.ok(panelRefresh);
     console.log('Dashboard, panel and ACL checks passed');
 }
 test().catch(err => { console.error(err); process.exitCode = 1; });
