@@ -303,3 +303,7 @@ the following files and reload rpcd.
 ## License
 
 [MIT](LICENSE)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for local tests and the pull request workflow.
