@@ -31,7 +31,7 @@ const rpc = { declare(spec) {
     if (spec.object === 'luci.xtm330.panel') return async a => {
         if (spec.method === 'control') {
             action = a;
-            return { ...panel, page:1, remote:1, key:8 };
+            return { ...panel, page:1, remote:1, key:({up:1,down:2,left:4,right:8})[a] };
         }
         return panel;
     };
@@ -65,8 +65,14 @@ async function test() {
     const findPanel = (root, cls) => all(root).find(e => e.attrs.class === 'fp-'+cls);
     assert.equal(findPanel(deferred,'screen').textContent, ' One \n Two ');
     const right = findPanel(deferred,'right');
-    await right.onclick();
-    assert.equal(action, 'right');
+    const pad = findPanel(deferred,'pad');
+    assert.deepEqual(pad.children.map(b => b.textContent), ['▲','▼','◀','▶']);
+    for (const [i,name] of ['up','down','left','right'].entries()) {
+        await pad.children[i].onclick();
+        assert.equal(action, name);
+        assert.deepEqual(pad.children.filter(b => b.attrs['data-active'] === 'true'), [pad.children[i]]);
+    }
+    assert.equal(findPanel(deferred,'indicators').children.length, 3);
     assert.match(deferred.textContent, /Cooling · LuCI key/);
     panel = { ...panel, key:4, remote:0 };
     await panelRefresh();

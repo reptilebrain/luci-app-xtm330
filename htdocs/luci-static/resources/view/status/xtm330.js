@@ -163,7 +163,21 @@ function frontPanel() {
     const lamp = el('span','fp-lamp');
     const info = el('span','fp-info');
     const hint = el('small','fp-hint');
-    const keys = { up: 1, left: 4, right: 8, down: 2 };
+    const power = el('span','fp-lamp');
+    const disk = el('span','fp-lamp');
+    function indicator(label, lens, description) {
+        return E('div', { 'class':'fp-indicator', title:description, 'aria-label':description },
+            [el('span','fp-label',label), lens]);
+    }
+    const indicators = el('div','fp-indicators',[
+        indicator('⏻', power, _('Power inferred from panel connectivity')),
+        indicator('Arm/\nDisarm', lamp, _('Arm/Disarm LED (last confirmed command)')),
+        indicator(_('Disk'), disk, _('Disk LED status unavailable'))
+    ]);
+    const keys = [
+        ['up',1,'▲',_('Up')], ['down',2,'▼',_('Down')],
+        ['left',4,'◀',_('Left')], ['right',8,'▶',_('Right')]
+    ];
     let writable = false, busy = false, state = {}, generation = 0;
     const buttons = [];
     function button(action, label, title) {
@@ -173,10 +187,8 @@ function frontPanel() {
         buttons.push(b);
         return b;
     }
-    const pad = el('div','fp-pad',[
-        button('up','▲',_('Up')), button('left','◀',_('Left')),
-        button('right','▶',_('Right')), button('down','▼',_('Down'))
-    ]);
+    const arrows = keys.map(([action,code,symbol,title]) => button(action,symbol,title));
+    const pad = el('div','fp-pad',arrows);
     const light = button('light',_('Backlight'),_('Toggle backlight'));
     const controls = el('div','fp-tools',[
         light, el('span','',_('Test LED (5 s)')),
@@ -189,6 +201,7 @@ function frontPanel() {
         const live = !!state.online;
         screen.textContent = live ? state.rows.join('\n') : _('Panel unavailable');
         screen.setAttribute('data-lit', state.light ? 'yes' : 'no');
+        power.setAttribute('data-led',live ? '1' : '0');
         lamp.setAttribute('data-led', String(state.led || 0));
         const page = [_('Home'),_('Cooling'),_('Network'),_('System')][state.page];
         info.textContent = live ? [page, state.key ? (state.remote ? _('LuCI key') : _('Physical key')) : '',
@@ -199,7 +212,7 @@ function frontPanel() {
         light.setAttribute('aria-pressed',String(!!state.light));
         buttons.forEach(b => { b.disabled = busy || !live || !writable; });
         buttons[buttons.length-1].disabled ||= !state.testing;
-        Object.values(keys).forEach((key,i) => buttons[i].setAttribute('data-active',String(state.key === key)));
+        keys.forEach(([,code],i) => arrows[i].setAttribute('data-active',String(state.key === code)));
     }
     async function send(action) {
         if (busy || !writable || !state.online) return;
@@ -229,7 +242,7 @@ function frontPanel() {
     return el('section','fp',[
         el('div','fp-face',[
             el('div','fp-brand',[E('strong',{},'WatchGuard'),E('span',{},'XTM 330')]),
-            el('div','fp-window',[lamp, screen]), pad, el('div','fp-vents')
+            el('div','fp-window',[indicators, screen, pad]), el('div','fp-vents')
         ]),
         el('div','fp-footer',[el('div','fp-status',[info,hint]),controls])
     ]);
@@ -258,7 +271,7 @@ return view.extend({
         });
         const panel = (title,nodes) => el('section','xt-panel',[el('h3','xt-title',title),...nodes]);
         const root = el('div','xtm330',[
-            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=030'}),
+            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=031'}),
             el('div','xt-head',[E('h2',{},_('WatchGuard XTM 330')),timeLabel]),
             frontPanel(),
             el('div','xt-head xt-controls',[el('div','xt-buttons',buttons),historyLabel]),

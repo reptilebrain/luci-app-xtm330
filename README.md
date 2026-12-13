@@ -46,6 +46,11 @@ with support for `--panel status`. LuCI reads the two acknowledged 20-character
 rows once per second. The panel shows the last key and its source for three
 seconds. The daemon owns the serial port and continues working without LuCI.
 
+The four silver buttons below the LCD follow the hardware order (up, down, left, right).
+The top indicator reflects LCD service connectivity. The middle Arm/Disarm
+indicator shows the last acknowledged LED command. The disk indicator stays
+gray because hardware LED telemetry is unavailable.
+
 The arrows operate the physical menu. Right and down advance, left and up
 go back. Backlight toggles the LCD light and respects the service timeout.
 Green and Red test the separate indicator for five seconds. Stop ends the
