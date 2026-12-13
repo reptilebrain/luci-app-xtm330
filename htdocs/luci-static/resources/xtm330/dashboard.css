@@ -1,0 +1,25 @@
+.xtm330 { --xtm-line: rgba(130, 140, 150, .32); font-variant-numeric: tabular-nums; }
+.xtm330 .xtm-head, .xtm330 .xtm-panel > div {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .5rem;
+}
+.xtm330 .xtm-head h2 { margin: 0; }
+.xtm330 .xtm-time, .xtm330 small, .xtm330 p { opacity: .8; }
+.xtm330 p { margin: .7rem 0 1.2rem; }
+.xtm330 .xtm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.xtm330 .xtm-metric, .xtm330 .xtm-panel {
+    border: 1px solid var(--xtm-line); border-radius: .45rem; padding: 1rem 1.2rem;
+}
+.xtm330 .xtm-reading { display: flex; align-items: baseline; gap: .4rem; margin: .5rem 0; }
+.xtm330 .xtm-reading strong { font-size: 2rem; line-height: 1.2; }
+.xtm330 svg { display: block; width: 100%; height: 62px; margin-bottom: .45rem;
+    background: linear-gradient(transparent 49%,var(--xtm-line) 50%,transparent 51%); }
+.xtm330 small { font-size: .9em; }
+.xtm330 .xtm-panel { padding-block: .35rem; }
+.xtm330 .xtm-panel > div { padding: .65rem 0; }
+.xtm330 .xtm-panel > div + div { border-top: 1px solid var(--xtm-line); }
+.xtm330 .xtm-note:not(:empty) { border-left: 4px solid #d48715; background: rgba(212,135,21,.11); padding: .8rem; margin-bottom: 1rem; }
+@media (max-width: 640px) {
+    .xtm330 .xtm-grid { grid-template-columns: 1fr; gap: .65rem; }
+    .xtm330 .xtm-metric { padding: .8rem 1rem; }
+    .xtm330 svg { height: 42px; }
+}

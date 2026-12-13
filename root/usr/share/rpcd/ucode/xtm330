@@ -1,0 +1,35 @@
+'use strict';
+
+import { readfile } from 'fs';
+
+const base = '/sys/bus/i2c/devices/0-002d/';
+
+function reading(file, low, high) {
+    const raw = trim(readfile(base + file) || '');
+    if (!match(raw, /^-?[0-9]+$/))
+        return null;
+    const value = int(raw, 10);
+    return value >= low && value <= high ? value : null;
+}
+
+function status() {
+    const model = trim(readfile('/tmp/sysinfo/model') || '');
+    const chip = trim(readfile(base + 'name') || '');
+    if (model != 'WatchGuard XTM 330 (NC5AE7)' || chip != 'w83793')
+        return { available: false, model: model, chip: chip };
+
+    return {
+        available: true,
+        model: model,
+        chip: chip,
+        temp5: reading('temp5_input', -55000, 127000),
+        temp6: reading('temp6_input', -55000, 127000),
+        rpm: reading('fan1_input', 0, 2147483647),
+        pwm: reading('pwm1', 0, 255),
+        alarm: reading('fan1_alarm', 0, 1),
+        map5: reading('temp5_auto_channels_pwm', 0, 255),
+        map6: reading('temp6_auto_channels_pwm', 0, 255)
+    };
+}
+
+return { 'luci.xtm330': { status: { call: status } } };

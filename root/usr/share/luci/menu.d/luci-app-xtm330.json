@@ -1,0 +1,8 @@
+{
+    "admin/status/xtm330": {
+        "title": "XTM330",
+        "order": 15,
+        "action": { "type": "view", "path": "status/xtm330" },
+        "depends": { "acl": [ "luci-app-xtm330" ] }
+    }
+}

@@ -1,0 +1,63 @@
+'use strict';
+
+// Exercise the LuCI view without credentials, a router or third-party modules.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+class Element {
+    constructor(tag, attrs, children = []) {
+        this.tag = tag;
+        this.attrs = attrs || {};
+        this.children = [].concat(children);
+    }
+    appendChild(n) { this.children.push(n); }
+    replaceChildren(...nodes) { this.children = nodes; }
+    setAttribute(k, v) { this.attrs[k] = v; }
+    set textContent(value) { this.children = [String(value)]; }
+    get textContent() { return this.children.map(c => typeof c === 'string' ? c : c.textContent).join(' '); }
+}
+const E = (tag, attrs, children) => new Element(tag, attrs, children);
+const src = fs.readFileSync('htdocs/luci-static/resources/view/status/xtm330.js', 'utf8');
+const ok = { available: true, temp5: 45000, temp6: 46000, rpm: 1844, pwm: 84,
+    alarm: 0, map5: 1, map6: 1 };
+let response = ok, refresh;
+const rpc = { declare(spec) {
+    assert.equal(spec.object, 'luci.xtm330');
+    assert.equal(spec.method, 'status');
+    return async () => { if (!response) throw Error('offline'); return response; };
+} };
+const poll = { add(fn, interval) { assert.equal(interval, 5); refresh = fn; } };
+const app = Function('view','rpc','poll','L','E','_','document',src)(
+    { extend: v => v }, rpc, poll, { resource: p => p }, E, x => x,
+    { createElementNS: (_, tag) => E(tag) });
+
+async function test() {
+    const page = await app.render();
+    assert.match(page.textContent, /45 °C.*46 °C.*1844 RPM.*33 %/);
+    assert.match(page.textContent, /84 \/ 255.*temp5, temp6/);
+    response = { ...ok, temp5: null, pwm: 0 };
+    await refresh();
+    assert.match(page.textContent, /Unavailable.*0 %/);
+    response = { ...ok, rpm: 0 };
+    await refresh();
+    assert.match(page.textContent, /zero RPM/);
+    response = { ...ok, alarm: 1 };
+    await refresh();
+    assert.match(page.textContent, /Fan 1 alarm.*Active/);
+    response = null;
+    await refresh();
+    assert.match(page.textContent, /No live data.*Retrying/);
+    assert.doesNotMatch(page.textContent, /Fan 1 speed 1844 RPM/);
+    response = { available: false };
+    await refresh();
+    assert.match(page.textContent, /not detected/);
+    response = ok;
+    for (let i = 0; i < 65; i++) await refresh();
+    assert.match(page.textContent, /Updated.*1844 RPM/);
+    assert.doesNotMatch(page.textContent, /Retrying|not detected/);
+    const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-app-xtm330.json'));
+    assert.deepEqual(Object.keys(acl['luci-app-xtm330'].read), ['ubus']);
+    assert.deepEqual(acl['luci-app-xtm330'].read.ubus, { 'luci.xtm330': ['status'] });
+    assert.equal(acl['luci-app-xtm330'].write, undefined);
+    console.log('Dashboard and read-only ACL checks passed');
+}
+test().catch(err => { console.error(err); process.exitCode = 1; });
