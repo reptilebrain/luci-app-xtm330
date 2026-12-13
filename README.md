@@ -1,6 +1,6 @@
 # luci-app-xtm330
 
-Version 0.6.0 adds seven live Ethernet ports to the virtual front panel. The app includes **System → XTM 330 Fan** alongside the LCD settings and **Status → XTM330**
+Version 0.7.0 adds hierarchical LCD navigation to the virtual front panel. The app includes **System → XTM 330 Fan** alongside the LCD settings and **Status → XTM330**
 on the WatchGuard XTM 330 (NC5AE7). Cooling data refreshes every five seconds.
 Select **5 min**, **15 min**, **1 h** or **24 h**. Hover, tap or focus a
 chart and use the arrow keys to inspect readings. Home and End select
@@ -154,8 +154,18 @@ can produce a single pulse. The counter cannot distinguish reads from writes.
 On the XTM 330, reading 16 NAND pages from the read-only kernel partition
 increased the RPC counter by 16, with stable samples before and after.
 
-The arrows operate the physical menu. Right and down advance, left and up
-go back. Backlight toggles the LCD light and respects the service timeout.
+With xtm330-lcd 0.7.0, press Right on any status page to open the
+main menu. Up and Down browse, Right selects and Left goes back one level.
+The breadcrumb shows the current group and selection. The last status page
+returns after 30 seconds without an arrow press. Refresh requests do not
+extend the timer. The menu runs in the LCD daemon even when LuCI is closed.
+
+Upgrade the daemon binary and both LuCI views together. Existing UCI
+settings and panel permissions are sufficient. The local preview under
+System → XTM 330 LCD still cycles through sample status pages only.
+Use Status → XTM330 for live navigation.
+
+Backlight toggles the LCD light and respects the service timeout.
 Green and Red test the separate indicator for five seconds. Stop ends the
 test early. These actions have a physical effect even when used remotely.
 

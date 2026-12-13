@@ -294,10 +294,14 @@ function frontPanel() {
         lamp.setAttribute('data-led', String(state.led || 0));
         lamp.setAttribute('data-blink', String(state.blink || 0));
         const page = [_('Home'),_('Cooling'),_('Network'),_('System')][state.page];
-        info.textContent = live ? [page, state.key ? (state.remote ? _('LuCI key') : _('Physical key')) : '',
+        const location = state.menu ? [state.menu,state.selection].filter(Boolean).join(' › ') : page;
+        const guide = state.menu ? _('▲ ▼ Browse · ◀ Back · ▶ Select') :
+            _('▲ ▼ Pages · ▶ Main menu');
+        info.textContent = live ? [location, state.key ? (state.remote ? _('LuCI key') : _('Physical key')) : '',
             state.testing ? _('LED test') : ''].filter(Boolean).join(' · ') : _('Offline');
         hint.textContent = !live ? _('Check the LCD service and permissions.') :
-            writable ? _('Controls operate the physical panel.') : _('Read only');
+            writable ? (_('Live panel')+' · '+(state.menu == null ? _('Controls operate the physical panel.') : guide)) :
+            _('Read only');
         light.textContent = state.light ? _('Backlight on') : _('Backlight off');
         light.setAttribute('aria-pressed',String(!!state.light));
         buttons.forEach(b => { b.disabled = busy || !live || !writable; });

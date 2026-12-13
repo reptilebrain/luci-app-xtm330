@@ -110,6 +110,14 @@ async function test() {
     panel = { ...panel, key:4, remote:0 };
     await panelRefresh();
     assert.match(deferred.textContent, /Physical key/);
+    panel = {...panel, menu:'Ports', selection:'Port 6', detail:1, rows:['Port 6','1000 Mbit/s full']};
+    await panelRefresh();
+    assert.match(deferred.textContent,/Ports › Port 6/);
+    assert.match(deferred.textContent,/◀ Back/);
+    panel = {...panel, menu:'',selection:'',detail:0};
+    await panelRefresh();
+    assert.match(deferred.textContent,/▶ Main menu/);
+    assert.doesNotMatch(deferred.textContent,/Ports › Port 6/);
     const disk = findPanel(deferred,'indicators').children[2].children[1];
     async function sample(count, expected) {
         panel.flash_irq = count;

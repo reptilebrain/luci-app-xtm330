@@ -132,7 +132,7 @@ return view.extend({
                     E('div',{'class':'fp-indicator'},[E('span',{'class':'fp-label'},'Arm/\nDisarm'),lamp]),
                     screen,pad
                 ])]),
-                E('div',{'class':'fp-footer'},[caption,E('small',{},_('Preview buttons only affect this page.'))])
+                E('div',{'class':'fp-footer'},[caption,E('small',{},_('Page preview only. Open the live menu under Status → XTM330.'))])
             ])
         ]);
         function changed() { index = 0; restart(false); draw(); }
