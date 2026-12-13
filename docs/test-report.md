@@ -100,8 +100,8 @@ states and speeds. The web server returned the login form and all four
 JavaScript views matched the installed files. This check did not include
 an authenticated browser session or edits through the UI.
 
-There was no reboot during this upgrade. Clean installation, removal
-and reinstallation of the signed package remain unverified on hardware.
+The upgrade itself did not include a reboot or removal. Clean installation
+remains unverified on hardware.
 
 ## Signed package reboot on 2026-12-13
 
@@ -119,5 +119,36 @@ LuCI detected both companion services. Link states and speeds matched
 across all seven ports. The unauthenticated HTTP request returned the
 login form (403), and all four served JavaScript files matched their
 installed copies. No authenticated browser session was tested.
+
+## Removal and reinstallation on 2026-12-13
+
+On one WatchGuard XTM 330 (NC5AE7) running OpenWrt 25.12.5, the operator
+backed up the system, simulated each transaction and removed only
+`luci-app-xtm330` 0.8.0-r3. The other two packages in the signed set
+(LuCI 0.8.0-r3, LCD 0.8.0-r2, fan control 0.5.2-r2) stayed installed.
+The same signed APK passed default trust verification and was reinstalled
+offline without force options or a trust bypass. APK warned about missing
+cached indexes. The boot ID did not change.
+
+The application files and history startup links disappeared. The history
+process stopped and the XTM RPC objects disappeared. The transient
+`samples.json` cache remained. Four direct LCD socket reads showed an
+online panel with two populated rows. The page changed from 2 to 1
+without a daemon restart. Both fan curves and mappings stayed active.
+PWM remained at 84, temperatures were 43–44 °C and speed was 2,922–2,954 RPM.
+
+After reinstallation the history feed advanced, all three RPC objects
+returned and LuCI detected both companions. The panel was online. All
+four JavaScript files and three stylesheets served over HTTP matched disk.
+The combined log included a `ubus service delete` warning (`Not found`)
+for `xtm330-history`. This is consistent with stopping an absent service
+during restart. The log does not identify which hook emitted it.
+
+All seven port link states and speeds matched. No fan alarm appeared in
+32 samples about one second apart. Shorter transients cannot be excluded.
+After reinstallation the package inventory, APK world file, startup link
+targets and hashes of 17 configuration files, 26 package files and both
+APK public keys matched the backup. This test did not cover standalone
+operation, an authenticated browser session or physical panel checks.
 
 [Back to the documentation index](../README.md#documentation)
