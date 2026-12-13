@@ -2,6 +2,16 @@
 
 ## What works together
 
+On 2026-12-13 all three published APKs started together after reboot.
+The installed package IDs matched [LuCI 0.8.0-r4](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r4),
+[LCD 0.8.0-r3](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r3)
+and [fan control 0.5.2-r2](https://github.com/reptilebrain/xtm330-fan-control/releases/tag/v0.5.2-r2).
+Together with earlier pair tests, the [single-component checks](test-report.md#published-apks-on-2026-12-13)
+cover all seven nonempty combinations across the tested revisions.
+Only the complete set was rebooted.
+
+### Original migration
+
 The evidence below covers one WatchGuard XTM 330 (NC5AE7), OpenWrt 25.12.5 and APK 3.0.5. It does not establish support for other boards, OpenWrt releases or firmware upgrades.
 
 | Component | Package used in the migration | Integration boundary |
@@ -48,11 +58,11 @@ On 13 December 2026 the three original release downloads matched the migration b
 | Scenario | Evidence | Still required on supervised hardware |
 | --- | --- | --- |
 | Clean installation | Each APK installed alone in the isolated database. | Install each on a clean image with real dependencies. Check ownership, permissions and first start. |
-| Boot | Services were enabled after migration. Earlier reboots with unsigned packages restored history, LCD and fan control. A [separate reboot with all three signed packages](test-report.md#signed-package-reboot-on-2026-12-13) confirmed automatic startup. | Test disabled services separately. |
+| Boot | Services were enabled after migration. Earlier reboots with unsigned packages restored history, LCD and fan control. A [separate reboot with all three signed packages](test-report.md#signed-package-reboot-on-2026-12-13) confirmed automatic startup. | Test single-component boots and disabled services separately. |
 | Upgrade | Fan 0.1.0-r1 to 0.5.1-r1 passed in isolation. Enabled and disabled hooks passed with stubs. The [combined signed upgrade](#signed-upgrade) passed on hardware. | Test individual signed upgrades and disabled services. |
 | Persistence | Migration retained LCD settings and the fan curve. Sentinel files survived isolated transactions. All 17 settings files survived the signed upgrade and subsequent reboot. The 26 package files, both APK public keys and startup links also matched after reboot. All these checks passed after each reinstall. | Test persistence across firmware upgrades. History in /tmp is transient. |
 | Removal and reinstall | After isolated host trials and router simulations, each signed APK was removed and reinstalled separately on 2026-12-13 without rebooting. See [LuCI](test-report.md#removal-and-reinstallation-on-2026-12-13), [LCD](https://github.com/reptilebrain/xtm330-lcd/blob/main/docs/test-report.md) and [fan control](https://github.com/reptilebrain/xtm330-fan-control/blob/main/docs/test-report.md). | Check file ownership and interactive controls after reinstall. |
-| Independence | No sibling dependency. Host database tests covered standalone and combined installs. All three pairs continued operating on hardware. LuCI RPC reflected removal and return of each companion. | Test each package alone and verify the visible controls in an authenticated session. |
+| Independence | No sibling dependency. Host database tests covered standalone and combined installs. Each component ran alone and all three pairs continued operating on hardware. LuCI RPC reflected removal and return of each companion. | Verify the visible controls in an authenticated session. |
 | Failed transaction | Recovery procedure only. | On a spare device, test missing dependencies and failed hooks, then verify recovery and cooling before any reboot. |
 
 Before a trial, record package versions, hashes, boot flags, service state and a cooling baseline. Keep known-good APKs, manual files, configuration and a recovery image off-device. Arrange console access and supervised cooling. Check the planned transaction with `apk add --simulate` using the same options and local file as the intended install. Stop on unexpected removals or file conflicts.
