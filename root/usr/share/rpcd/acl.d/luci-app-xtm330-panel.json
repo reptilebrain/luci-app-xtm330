@@ -1,0 +1,7 @@
+{
+    "luci-app-xtm330-panel": {
+        "description": "View the XTM 330 display and operate the physical front panel",
+        "read": { "ubus": { "luci.xtm330.panel": [ "status" ] } },
+        "write": { "ubus": { "luci.xtm330.panel": [ "control" ] } }
+    }
+}

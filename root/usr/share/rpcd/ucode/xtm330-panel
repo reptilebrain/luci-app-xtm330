@@ -1,0 +1,49 @@
+'use strict';
+
+import { popen } from 'fs';
+
+// Only fixed commands cross the process boundary. No user-supplied shell text.
+const commands = {
+    up:    '/usr/sbin/xtm330-lcd --panel up',
+    down:  '/usr/sbin/xtm330-lcd --panel down',
+    left:  '/usr/sbin/xtm330-lcd --panel left',
+    right: '/usr/sbin/xtm330-lcd --panel right',
+    on:    '/usr/sbin/xtm330-lcd --panel on',
+    off:   '/usr/sbin/xtm330-lcd --panel off',
+    green: '/usr/sbin/xtm330-lcd --panel green',
+    red:   '/usr/sbin/xtm330-lcd --panel red',
+    reset: '/usr/sbin/xtm330-lcd --panel reset'
+};
+
+function run(command) {
+    const pipe = popen(command, 'r');
+    if (!pipe) return { online: false };
+    const line = pipe.read('line');
+    pipe.close();
+    if (line) {
+        try {
+            const state = json(line);
+            if (state.online && length(state.rows) == 2) return state;
+        } catch (e) {}
+    }
+    return { online: false };
+}
+
+return {
+    'luci.xtm330.panel': {
+        status: {
+            call: function() {
+                return run('/usr/sbin/xtm330-lcd --panel status');
+            }
+        },
+        control: {
+            args: { action: '' },
+            call: function(request) {
+                const action = request.args.action;
+                if (index(keys(commands), action) < 0)
+                    return { online: false, error: 'Invalid panel action' };
+                return run(commands[action]);
+            }
+        }
+    }
+};

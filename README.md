@@ -1,7 +1,7 @@
 # luci-app-xtm330
 
-Version 0.2.0 adds a read-only cooling dashboard under **Status → XTM330**
-on the WatchGuard XTM 330 (NC5AE7). The page polls every five seconds.
+Version 0.3.0 adds a virtual front panel above the cooling dashboard under **Status → XTM330**
+on the WatchGuard XTM 330 (NC5AE7). Cooling data refreshes every five seconds.
 Select **5 min**, **15 min**, **1 h** or **24 h**. Hover, tap or focus a
 chart and use the arrow keys to inspect readings. Home and End select
 the first and last samples. The timestamps use the browser's time zone.
@@ -37,19 +37,37 @@ On the test unit the first four points from 30 through 50 °C all used
 Minima and maxima refer to valid readings
 in the current window. Missing measurements appear as unavailable.
 The page reports connection failures and retries automatically.
-No fan curve, PWM setting, LED or LCD state is changed.
+The app cannot change fan curves or PWM settings.
+
+## Virtual front panel
+
+Install and start [xtm330-lcd](https://github.com/reptilebrain/xtm330-lcd)
+with support for `--panel status`. LuCI reads the two acknowledged 20-character
+rows once per second. The panel shows the last key and its source for three
+seconds. The daemon owns the serial port and continues working without LuCI.
+
+The arrows operate the physical menu. Right and down advance, left and up
+go back. Backlight toggles the LCD light and respects the service timeout.
+Green and Red test the separate indicator for five seconds. Stop ends the
+test early. These actions have a physical effect even when used remotely.
+
+The separate `luci-app-xtm330-panel` ACL grants read access to
+`luci.xtm330.panel status` and write access to `control`. Grant only read
+access for monitoring. The original cooling ACL remains read-only.
+If the panel is unavailable, check the daemon and ACLs with a fresh login.
+The charts continue working independently.
 
 ## Requirements
 
 Tested on one XTM 330 running OpenWrt 25.12.5 with LuCI Bootstrap,
 luci-mod-status, rpcd-mod-ucode, ucode-mod-fs and the W83793 driver.
 The backend checks the board name and the chip at
-`/sys/bus/i2c/devices/0-002d`. The app does not require the separate
+`/sys/bus/i2c/devices/0-002d`. The cooling dashboard does not require the separate
 fan or LCD services.
 
 ## Manual installation
 
-For a first installation, check that the seven destination files are free.
+For a first installation, check that the nine destination files are free.
 From this directory on a Linux workstation, replace ROUTER with the SSH
 destination for the appliance. The two archives contain only the app files.
 
@@ -72,12 +90,13 @@ The hardware trial used the files directly. The package build is untested.
 Run `node tests/dashboard.js` on a workstation with Node.js 22.
 The tests cover immediate and deferred polling, overlapping requests,
 all four time windows, keyboard inspection, valid readings, missing values, zero RPM, an active
-alarm, a failed request and recovery. They also check the read-only ACL.
+alarm, a failed request and recovery. They also check both ACLs, panel navigation, offline recovery and read-only access.
 
 On the router, compare the RPC output with the sensor files.
 
 ```sh
 ubus -v list luci.xtm330
+ubus call luci.xtm330.panel status
 ubus call luci.xtm330 status
 ubus call luci.xtm330 status '{"history":true}'
 /etc/init.d/xtm330-history status
@@ -114,6 +133,8 @@ the following files and reload rpcd.
 - `/usr/share/luci/menu.d/luci-app-xtm330.json`
 - `/usr/share/rpcd/acl.d/luci-app-xtm330.json`
 - `/usr/share/rpcd/ucode/xtm330`
+- `/usr/share/rpcd/ucode/xtm330-panel`
+- `/usr/share/rpcd/acl.d/luci-app-xtm330-panel.json`
 - `/www/luci-static/resources/view/status/xtm330.js`
 - `/www/luci-static/resources/xtm330/dashboard.css`
 

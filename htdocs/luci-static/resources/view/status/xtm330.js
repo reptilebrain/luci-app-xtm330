@@ -149,6 +149,92 @@ function curveRows(d) {
     return {rows, marker, equal, ticks:[low,(low+high)/2,high].map(v=>v+' °C')};
 }
 
+const panelObject = 'luci.xtm330.panel';
+const readPanel = rpc.declare({ object: panelObject, method: 'status', expect: { '': {} } });
+const controlPanel = rpc.declare({
+    object: panelObject, method: 'control', params: ['action'], reject: true
+});
+const checkPanelAccess = rpc.declare({
+    object: 'session', method: 'access', params: ['scope','object','function'], expect: { access: false }
+});
+
+function frontPanel() {
+    const screen = el('div','fp-screen');
+    const lamp = el('span','fp-lamp');
+    const info = el('span','fp-info');
+    const hint = el('small','fp-hint');
+    const keys = { up: 1, left: 4, right: 8, down: 2 };
+    let writable = false, busy = false, state = {}, generation = 0;
+    const buttons = [];
+    function button(action, label, title) {
+        const b = E('button', { type:'button', 'class':'fp-'+action, title, 'aria-label':title }, label);
+        b.disabled = true;
+        b.onclick = () => send(action === 'light' ? (state.light ? 'off' : 'on') : action);
+        buttons.push(b);
+        return b;
+    }
+    const pad = el('div','fp-pad',[
+        button('up','▲',_('Up')), button('left','◀',_('Left')),
+        button('right','▶',_('Right')), button('down','▼',_('Down'))
+    ]);
+    const light = button('light',_('Backlight'),_('Toggle backlight'));
+    const controls = el('div','fp-tools',[
+        light, el('span','',_('Test LED (5 s)')),
+        button('green',_('Green'),_('Test green LED')),
+        button('red',_('Red'),_('Test red LED')),
+        button('reset',_('Stop'),_('Stop LED test'))
+    ]);
+    function paint(d) {
+        state = d?.online && d.rows?.length === 2 ? d : {};
+        const live = !!state.online;
+        screen.textContent = live ? state.rows.join('\n') : _('Panel unavailable');
+        screen.setAttribute('data-lit', state.light ? 'yes' : 'no');
+        lamp.setAttribute('data-led', String(state.led || 0));
+        const page = [_('Home'),_('Cooling'),_('Network'),_('System')][state.page];
+        info.textContent = live ? [page, state.key ? (state.remote ? _('LuCI key') : _('Physical key')) : '',
+            state.testing ? _('LED test') : ''].filter(Boolean).join(' · ') : _('Offline');
+        hint.textContent = !live ? _('Check the LCD service and permissions.') :
+            writable ? _('Controls operate the physical panel.') : _('Read only');
+        light.textContent = state.light ? _('Backlight on') : _('Backlight off');
+        light.setAttribute('aria-pressed',String(!!state.light));
+        buttons.forEach(b => { b.disabled = busy || !live || !writable; });
+        buttons[buttons.length-1].disabled ||= !state.testing;
+        Object.values(keys).forEach((key,i) => buttons[i].setAttribute('data-active',String(state.key === key)));
+    }
+    async function send(action) {
+        if (busy || !writable || !state.online) return;
+        busy = true;
+        generation++;
+        paint(state);
+        let result;
+        try { result = await controlPanel(action); }
+        catch (err) { writable = false; }
+        finally { busy = false; }
+        paint(result);
+        if (!result?.online) hint.textContent = _('Command failed. Check access and the LCD service.');
+    }
+    async function refreshPanel() {
+        if (busy) return;
+        const id = ++generation;
+        let result;
+        try { result = await readPanel(); } catch (err) { result = null; }
+        if (id === generation) paint(result);
+    }
+    checkPanelAccess('ubus',panelObject,'control').then(allowed => {
+        writable = allowed === true || allowed === 1;
+        paint(state);
+    }, () => paint(state));
+    poll.add(refreshPanel, 1);
+    refreshPanel();
+    return el('section','fp',[
+        el('div','fp-face',[
+            el('div','fp-brand',[E('strong',{},'WatchGuard'),E('span',{},'XTM 330')]),
+            el('div','fp-window',[lamp, screen]), pad, el('div','fp-vents')
+        ]),
+        el('div','fp-footer',[el('div','fp-status',[info,hint]),controls])
+    ]);
+}
+
 return view.extend({
     render: function() {
         const temp = graph(_('Temperature history in degrees Celsius'));
@@ -172,8 +258,9 @@ return view.extend({
         });
         const panel = (title,nodes) => el('section','xt-panel',[el('h3','xt-title',title),...nodes]);
         const root = el('div','xtm330',[
-            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=020'}),
+            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=030'}),
             el('div','xt-head',[E('h2',{},_('WatchGuard XTM 330')),timeLabel]),
+            frontPanel(),
             el('div','xt-head xt-controls',[el('div','xt-buttons',buttons),historyLabel]),
             note,
             el('div','xt-grid',[
