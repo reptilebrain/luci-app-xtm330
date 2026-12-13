@@ -5,6 +5,8 @@
 ![Tested on OpenWrt 25.12.5](https://img.shields.io/badge/OpenWrt-25.12.5-0072bc?logo=openwrt&logoColor=white)
 [![MIT License](https://img.shields.io/badge/license-MIT-238636)](LICENSE)
 
+[Build, install and remove the OpenWrt APK](packaging/README.md)
+
 Version 0.8.0 adds a visual editor for the LCD menu. The app includes **System → XTM 330 Fan** alongside the LCD settings and **Status → XTM330**
 on the WatchGuard XTM 330 (NC5AE7). Cooling data refreshes every five seconds.
 Select **5 min**, **15 min**, **1 h** or **24 h**. Hover, tap or focus a
