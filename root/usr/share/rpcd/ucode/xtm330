@@ -1,6 +1,6 @@
 'use strict';
 
-import { readfile } from 'fs';
+import { readfile, readlink } from 'fs';
 
 const base = '/sys/bus/i2c/devices/0-002d/';
 
@@ -53,4 +53,33 @@ function status(request) {
     return result;
 }
 
-return { 'luci.xtm330': { status: { args: { history: false }, call: status } } };
+// Read the seven front jacks only. DSA switch-local port numbers repeat.
+function ports() {
+    if (trim(readfile('/tmp/sysinfo/model') || '') != 'WatchGuard XTM 330 (NC5AE7)')
+        return { ports: [] };
+    const rows = [];
+    for (let i = 0; i < 7; i++) {
+        const path = sprintf('/sys/class/net/port%d/', i);
+        const state = trim(readfile(path + 'operstate') || '');
+        const carrier = trim(readfile(path + 'carrier') || '');
+        const up = carrier == '1';
+        const master = split(readlink(path + 'master') || '', '/');
+        const speed = up ? trim(readfile(path + 'speed') || '') : '';
+        const rx = up ? trim(readfile(path + 'statistics/rx_bytes') || '') : '';
+        const tx = up ? trim(readfile(path + 'statistics/tx_bytes') || '') : '';
+        push(rows, {
+            link: up ? 'up' : carrier == '0' ? 'down' : state == 'down' ? 'disabled' : 'unknown',
+            master: master[length(master)-1],
+            speed: match(speed, /^(10|100|1000)$/) ? int(speed,10) : null,
+            duplex: up ? trim(readfile(path + 'duplex') || '') : '',
+            rx: match(rx, /^[0-9]+$/) ? int(rx,10) : null,
+            tx: match(tx, /^[0-9]+$/) ? int(tx,10) : null
+        });
+    }
+    return { ports: rows, uptime: +split(readfile('/proc/uptime') || '0', ' ')[0] };
+}
+
+return { 'luci.xtm330': {
+    status: { args: { history: false }, call: status },
+    ports: { call: ports }
+} };

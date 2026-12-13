@@ -1,6 +1,6 @@
 {
     "luci-app-xtm330": {
-        "description": "Read WatchGuard XTM 330 cooling sensors",
-        "read": { "ubus": { "luci.xtm330": [ "status" ] } }
+        "description": "Read WatchGuard XTM 330 cooling sensors and Ethernet port statistics",
+        "read": { "ubus": { "luci.xtm330": [ "status", "ports" ] } }
     }
 }

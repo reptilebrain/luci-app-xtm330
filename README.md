@@ -1,6 +1,6 @@
 # luci-app-xtm330
 
-Version 0.5.1 includes **System → XTM 330 Fan** alongside the LCD settings and **Status → XTM330**
+Version 0.6.0 adds seven live Ethernet ports to the virtual front panel. The app includes **System → XTM 330 Fan** alongside the LCD settings and **Status → XTM330**
 on the WatchGuard XTM 330 (NC5AE7). Cooling data refreshes every five seconds.
 Select **5 min**, **15 min**, **1 h** or **24 h**. Hover, tap or focus a
 chart and use the arrow keys to inspect readings. Home and End select
@@ -12,6 +12,39 @@ one sample per minute. Minute samples are snapshots, so short peaks may
 be missed. History lives in /tmp/xtm330-history on tmpfs, survives a page
 reload and clears on reboot. Empty space before the first sample means
 no data was recorded. Collection continues with the browser closed.
+
+## Ethernet ports
+
+Select a jack on **Status → XTM330** with a click, tap or keyboard to see
+its device name, bridge when present, negotiated speed, duplex and RX/TX
+rates. This is a read-only display. Selecting a port leaves the network
+configuration and the physical LCD unchanged.
+
+The indicator layout follows the [XTM 330 Hardware Guide, page 5](https://www.boc.de/pub/media/documents/xtm330/25_Hardware-Guide-WatchGuard-XTM-330.pdf#page=7).
+
+| Indicator | Meaning |
+| --- | --- |
+| Upper left | Yellow for link. A short blink indicates an increase in received or transmitted bytes. |
+| Upper right | Yellow at 1000 Mbit/s, green at 100 Mbit/s and dark at 10 Mbit/s. |
+| Both dark | Select the port to distinguish no link, disabled and unavailable states. |
+
+The browser requests `ubus call luci.xtm330 ports` once per second.
+The method reads fixed sysfs paths for port0 through port6, excluding the
+CPU and inter-switch links. Switch-local physical port numbers repeat
+across the two switches. The front labels use the Linux device names.
+
+Rates use byte counter differences divided by elapsed router uptime.
+RX is received by the port and TX is sent by the port. A dash means no
+valid interval is available. The first sample, counter resets, detected
+link or speed changes and gaps of five seconds or more reset the baseline.
+Counters reflect what Linux reports and may omit hardware-offloaded traffic.
+The pulse represents activity over a sample interval. Its frequency does
+not measure throughput. Reduced-motion mode keeps the link light steady.
+
+On 2026-12-13 the test device reported full duplex at 1000 Mbit/s on ports
+0 and 6 and 100 Mbit/s on port 1. Ports 2 through 5 had no link. Two live
+RPC samples confirmed increasing counters on all three connected ports,
+including byte counts above 32 bits. The 10 Mbit/s case was simulated.
 
 ## Readings
 
@@ -171,6 +204,7 @@ On the router, compare the RPC output with the sensor files.
 
 ```sh
 ubus -v list luci.xtm330
+ubus call luci.xtm330 ports
 ubus call luci.xtm330.panel status
 ubus call luci.xtm330 status
 ubus call luci.xtm330 status '{"history":true}'

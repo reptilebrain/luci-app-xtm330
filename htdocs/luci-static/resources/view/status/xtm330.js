@@ -158,7 +158,78 @@ const checkPanelAccess = rpc.declare({
     object: 'session', method: 'access', params: ['scope','object','function'], expect: { access: false }
 });
 
+const readPorts = rpc.declare({object:'luci.xtm330',method:'ports',expect:{'':{}}});
+
+function networkPorts() {
+    let selected = 0, rows = [], last = null, pending;
+    const linkLabel = p => p?.link === 'up' ?
+        (p.speed ? p.speed+' Mbit/s' : _('Link up')) :
+        p?.link === 'down' ? _('No link') : p?.link === 'disabled' ? _('Down') : _('Unavailable');
+    const rate = value => !finite(value) ? '—' :
+        value >= 1e6 ? (value/1e6).toFixed(2)+' Mbit/s' :
+        value >= 1e3 ? (value/1e3).toFixed(1)+' kbit/s' : Math.round(value)+' bit/s';
+    const details = el('div','fp-port-details');
+    const names = [], speeds = [], activity = [], timers = [];
+    const jacks = Array.from({length:7},(_,i) => {
+        names[i] = el('span','fp-number',String(i));
+        speeds[i] = el('span','fp-speed');
+        activity[i] = el('span','fp-activity');
+        const b = E('button',{type:'button','class':'fp-port'},[
+            el('span','fp-rj',[activity[i],speeds[i],el('span','fp-pins')]),names[i]
+        ]);
+        b.onclick = () => { selected=i; describe(); };
+        return b;
+    });
+    function describe() {
+        jacks.forEach((b,i) => b.setAttribute('aria-pressed',String(i === selected)));
+        const p = rows[selected];
+        const duplex = p?.duplex === 'full' ? _('Full duplex') : p?.duplex === 'half' ? _('Half duplex') : '';
+        const label = E('strong',{});
+        label.textContent = ['port'+selected,p?.master,linkLabel(p),duplex].filter(Boolean).join(' · ');
+        const detail = (name,value) => el('span','fp-rate',[E('b',{},name),E('span',{},rate(value))]);
+        const count = rows.filter(r => r?.link === 'up').length;
+        details.replaceChildren(label,detail(_('RX'),p?.inRate),detail(_('TX'),p?.outRate),
+            E('small',{},rows.length ? count+' / 7 '+_('links up') : _('Port data unavailable')));
+    }
+    function update(result) {
+        const next = Array.isArray(result?.ports) && result.ports.length === 7 ? result.ports : [];
+        const dt = result?.uptime - last;
+        rows = next.map((p,i) => {
+            const old = rows[i];
+            const valid = p?.link === 'up' && old?.link === 'up' && old.speed === p.speed &&
+                finite(last) && finite(result.uptime) && dt > 0 && dt < 5 &&
+                [p.rx,p.tx,old.rx,old.tx].every(n => Number.isSafeInteger(n) && n >= 0) &&
+                p.rx >= old.rx && p.tx >= old.tx;
+            return valid ? {...p,inRate:(p.rx-old.rx)*8/dt,outRate:(p.tx-old.tx)*8/dt} : p;
+        });
+        last = result?.uptime;
+        jacks.forEach((b,i) => {
+            const p = rows[i];
+            const title = 'port'+i+' · '+linkLabel(p);
+            b.setAttribute('title',title);
+            b.setAttribute('aria-label',title);
+            b.setAttribute('data-link',p?.link || 'unknown');
+            speeds[i].setAttribute('data-speed',String(p?.speed || 0));
+            clearTimeout(timers[i]);
+            const active = p?.inRate > 0 || p?.outRate > 0;
+            activity[i].setAttribute('data-pulse',String(active));
+            if (active) timers[i] = setTimeout(() => activity[i].setAttribute('data-pulse','false'),220);
+        });
+        describe();
+    }
+    function refreshPorts() {
+        if (!pending) pending = Promise.resolve().then(() => readPorts())
+            .then(update,() => update(null)).finally(() => { pending=null; });
+        return pending;
+    }
+    update(null);
+    poll.add(refreshPorts,1);
+    refreshPorts();
+    return { bank:el('div','fp-bank',jacks), details };
+}
+
 function frontPanel() {
+    const network = networkPorts();
     const screen = el('div','fp-screen');
     const lamp = el('span','fp-lamp');
     const info = el('span','fp-info');
@@ -266,10 +337,12 @@ function frontPanel() {
     poll.add(refreshPanel, 1);
     refreshPanel();
     return el('section','fp',[
-        el('div','fp-face',[
-            el('div','fp-brand',[E('strong',{},'WatchGuard'),E('span',{},'XTM 330')]),
-            el('div','fp-window',[indicators, screen, pad]), el('div','fp-vents')
+        el('div','fp-face fp-port-face',[
+            el('div','fp-ethernet',[
+            el('div','fp-brand',[E('strong',{},'WatchGuard'),E('span',{},'XTM 330')]),network.bank]),
+            el('div','fp-window',[indicators, screen, pad])
         ]),
+        network.details,
         el('div','fp-footer',[el('div','fp-status',[info,hint]),controls])
     ]);
 }
@@ -297,7 +370,7 @@ return view.extend({
         });
         const panel = (title,nodes) => el('section','xt-panel',[el('h3','xt-title',title),...nodes]);
         const root = el('div','xtm330',[
-            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=040'}),
+            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=060'}),
             el('div','xt-head',[E('h2',{},_('WatchGuard XTM 330')),timeLabel]),
             frontPanel(),
             el('div','xt-head xt-controls',[el('div','xt-buttons',buttons),historyLabel]),

@@ -24,6 +24,9 @@ const ok = { available: true, temp5: 45000, temp6: 46000, rpm: 1844, pwm: 84,
     history: JSON.stringify({recent:[[99900,44000,45000,1812]], minutes:[[14000,41000,43000,1700],[98000,45000,45000,1800],[99500,45000,45000,1801]]}),
     alarm: 0, map5: 1, map6: 1 };
 let response = ok, refresh, calls = 0, immediate = true;
+let refreshPorts, portData = { uptime:10, ports:[1000,100,0,0,0,0,10].map(speed => ({
+    speed, link:speed ? 'up':'down', master:'br-lan', duplex:'full', rx:50000000000, tx:0
+})) };
 let panelRefresh, action, access = true;
 let panel = { online:true, rows:[' One ', ' Two '], page:0, light:1 };
 const rpc = { declare(spec) {
@@ -36,10 +39,11 @@ const rpc = { declare(spec) {
         return panel;
     };
     assert.equal(spec.object, 'luci.xtm330');
+    if (spec.method === 'ports') return async () => { if (!portData) throw Error(); return portData; };
     assert.equal(spec.method, 'status');
     return async () => { calls++; if (!response) throw Error('offline'); return response; };
 } };
-const poll = { add(fn, interval) { if (interval === 1) { panelRefresh = fn; return; }
+const poll = { add(fn, interval) { if (interval === 1) { if (fn.name === 'refreshPorts') refreshPorts = fn; else panelRefresh = fn; return; }
     assert.equal(interval, 5); refresh = fn; if (immediate) fn(); } };
 const app = Function('view','rpc','poll','L','E','_','document',src)(
     { extend: v => v }, rpc, poll, { resource: p => p }, E, x => x,
@@ -64,6 +68,35 @@ async function test() {
     const all = e => [e, ...e.children.filter(c => c instanceof Element).flatMap(all)];
     const findPanel = (root, cls) => all(root).find(e => e.attrs.class === 'fp-'+cls);
     assert.equal(findPanel(deferred,'screen').textContent, ' One \n Two ');
+    const ports = all(deferred).filter(e => e.attrs.class === 'fp-port');
+    assert.equal(ports.length,7);
+    await refreshPorts();
+    assert.equal(ports[0].attrs.title,'port0 · 1000 Mbit/s');
+    assert.equal(ports[2].attrs.title,'port2 · No link');
+    assert.equal(ports[6].attrs.title,'port6 · 10 Mbit/s');
+    ports[1].onclick();
+    const details = findPanel(deferred,'port-details');
+    assert.match(details.textContent,/port1 · br-lan · 100 Mbit\/s · Full duplex.*RX —/);
+    const led = ports[1].children[0].children[0];
+    const samplePort = async (rx,tx,uptime) => {
+        portData = {...portData,uptime,ports:portData.ports.map((p,i) => i===1 ? {...p,rx,tx} : p)};
+        await refreshPorts();
+    };
+    await samplePort(50000125000,1000,11);
+    assert.match(details.textContent,/RX 1.00 Mbit\/s TX 8.0 kbit\/s/);
+    assert.equal(led.attrs['data-pulse'],'true');
+    await samplePort(0,0,12);
+    assert.equal(led.attrs['data-pulse'],'false');
+    assert.match(details.textContent,/RX —/);
+    await samplePort(50000,5000,50);
+    assert.match(details.textContent,/RX —/);
+    const previous = portData;
+    portData = null;
+    await refreshPorts();
+    assert.match(details.textContent,/Port data unavailable/);
+    portData = previous;
+    await refreshPorts();
+    assert.match(details.textContent,/RX —/);
     const right = findPanel(deferred,'right');
     const pad = findPanel(deferred,'pad');
     assert.deepEqual(pad.children.map(b => b.textContent), ['▲','▼','◀','▶']);
@@ -140,7 +173,7 @@ async function test() {
     assert.doesNotMatch(page.textContent, /Retrying|not detected/);
     const acl = JSON.parse(fs.readFileSync('root/usr/share/rpcd/acl.d/luci-app-xtm330.json'));
     assert.deepEqual(Object.keys(acl['luci-app-xtm330'].read), ['ubus']);
-    assert.deepEqual(acl['luci-app-xtm330'].read.ubus, { 'luci.xtm330': ['status'] });
+    assert.deepEqual(acl['luci-app-xtm330'].read.ubus, { 'luci.xtm330': ['status','ports'] });
     assert.equal(acl['luci-app-xtm330'].write, undefined);
     access = false;
     const restricted = await app.render();
