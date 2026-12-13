@@ -1,0 +1,7 @@
+{
+    "luci-app-xtm330-fan": {
+        "description": "Check and program the shared XTM 330 SmartFanII curve",
+        "read": { "ubus": { "luci.xtm330": [ "status" ], "luci.xtm330.fan": [ "check" ] } },
+        "write": { "ubus": { "luci.xtm330.fan": [ "apply" ] } }
+    }
+}

@@ -10,5 +10,11 @@
         "order": 55,
         "action": { "type": "view", "path": "system/xtm330" },
         "depends": { "acl": [ "luci-app-xtm330-settings" ], "fs": { "/etc/config/xtm330-lcd": "file" } }
+    },
+    "admin/system/xtm330-fan": {
+        "title": "XTM 330 Fan",
+        "order": 56,
+        "action": { "type": "view", "path": "system/xtm330-fan" },
+        "depends": { "acl": [ "luci-app-xtm330-fan" ], "fs": { "/etc/init.d/xtm330_fan": "file" } }
     }
 }

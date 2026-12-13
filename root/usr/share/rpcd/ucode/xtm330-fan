@@ -1,0 +1,42 @@
+'use strict';
+import { popen } from 'fs';
+
+// Only canonical decimal pairs can reach the fixed init-script commands.
+function canonical(value) {
+    if (type(value) != 'string' || length(value) > 48) return null;
+    const points = split(value, ',');
+    if (length(points) != 7) return null;
+    let result = [];
+    for (let point in points) {
+        const pair = match(point, /^([0-9]{2}):([0-9]{2,3})$/);
+        if (!pair) return null;
+        push(result, sprintf('%d:%d', int(pair[1], 10), int(pair[2], 10)));
+    }
+    const normalized = join(',', result);
+    return normalized == value ? normalized : null;
+}
+
+function execute(request, apply) {
+    const next = canonical(request.args.curve);
+    const previous = canonical(request.args.expected);
+    if (!next || !previous) return { ok:false };
+    const cmd = apply ? 'apply_curve' : 'check_curve';
+    const pipe = popen('/etc/init.d/xtm330_fan ' + cmd + ' ' + next + ' ' + previous, 'r');
+    if (!pipe) return { ok:false };
+    const output = pipe.read('all') || '';
+    const status = pipe.close();
+    return { ok: status == 0 && (!apply || index(output, 'CURVE_SAVED') >= 0) };
+}
+
+return {
+    'luci.xtm330.fan': {
+        check: {
+            args: { curve:'', expected:'' },
+            call: function(request) { return execute(request, false); }
+        },
+        apply: {
+            args: { curve:'', expected:'' },
+            call: function(request) { return execute(request, true); }
+        }
+    }
+};

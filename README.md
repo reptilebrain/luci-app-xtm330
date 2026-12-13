@@ -1,6 +1,6 @@
 # luci-app-xtm330
 
-Version 0.4.0 adds **System → XTM 330 LCD** alongside **Status → XTM330**
+Version 0.5.0 adds **System → XTM 330 Fan** alongside the LCD settings and **Status → XTM330**
 on the WatchGuard XTM 330 (NC5AE7). Cooling data refreshes every five seconds.
 Select **5 min**, **15 min**, **1 h** or **24 h**. Hover, tap or focus a
 chart and use the arrow keys to inspect readings. Home and End select
@@ -37,7 +37,35 @@ On the test unit the first four points from 30 through 50 °C all used
 Minima and maxima refer to valid readings
 in the current window. Missing measurements appear as unavailable.
 The page reports connection failures and retries automatically.
-The app cannot change fan curves or PWM settings.
+The status dashboard only reads the active curves.
+
+## Fan curve editor
+
+Install the matching [xtm330_fan script](https://github.com/reptilebrain/xtm330-fan-control)
+with check_curve and apply_curve support. Ensure it is enabled on boot and
+flock is present. The editor expects the same seven SmartFanII points on
+Temp 5 and Temp 6, both mapped to PWM1.
+
+Drag a point or enter temperature and raw PWM values. The dashed line shows
+the active curve at load time. The solid line previews edits. Tested curve
+loads the original reference values into the draft. Discard changes returns
+to the loaded values. Neither button writes to the controller.
+
+Keep temperatures strictly increasing from 30 to 60 °C and PWM values
+nondecreasing in steps of four, with a minimum of 84 on this unit. Reach at
+least 88 by point 5 (54 °C or earlier) and 96 by point 6 (57 °C or earlier).
+The final point is locked at 60 °C / 252. These limits reflect one unit.
+
+Review changes checks the draft against the running controller without
+writing. Only Apply and save programs both tables. This can temporarily
+raise fan speed. The script verifies both channels before saving to
+/etc/xtm330-fan.curve. Monitor temperatures, alarm and measured RPM after
+applying. If verification fails, check hardware status before retrying.
+
+The luci-app-xtm330-fan ACL grants status and check for read access.
+Only write access adds luci.xtm330.fan apply. The service validates the
+expected active curve again under a lock. No generic shell API is exposed.
+Run node tests/fan.js for simulated editor and permission tests.
 
 ## LCD settings
 
@@ -112,7 +140,7 @@ fan or LCD services.
 
 ## Manual installation
 
-For a first installation, check that the eleven destination files are free.
+For a first installation, check that the fifteen destination files are free.
 From this directory on a Linux workstation, replace ROUTER with the SSH
 destination for the appliance. The two archives contain only the app files.
 
@@ -182,6 +210,10 @@ the following files and reload rpcd.
 - `/usr/share/rpcd/acl.d/luci-app-xtm330-panel.json`
 - `/usr/share/rpcd/acl.d/luci-app-xtm330-settings.json`
 - `/www/luci-static/resources/view/system/xtm330.js`
+- `/usr/share/rpcd/ucode/xtm330-fan`
+- `/usr/share/rpcd/acl.d/luci-app-xtm330-fan.json`
+- `/www/luci-static/resources/view/system/xtm330-fan.js`
+- `/www/luci-static/resources/xtm330/fan.css`
 - `/www/luci-static/resources/view/status/xtm330.js`
 - `/www/luci-static/resources/xtm330/dashboard.css`
 

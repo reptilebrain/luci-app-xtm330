@@ -1,0 +1,32 @@
+.xt-fan { font-variant-numeric:tabular-nums; --line:rgba(132,148,166,.38); --accent:#088475; }
+.xt-fan .xf-head,.xt-fan .xf-actions,.xt-fan .xf-key { display:flex; flex-wrap:wrap; align-items:center; gap:.7rem; }
+.xt-fan .xf-head { justify-content:space-between; margin:1rem 0; }
+.xt-fan h2 { margin:0; }
+.xt-fan .xf-live { font-weight:600; }
+.xt-fan .xf-layout { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(310px,1fr); gap:1rem; margin:1rem 0; }
+.xt-fan .xf-card { border:1px solid var(--line); border-radius:9px; padding:1.1rem; min-width:0; }
+.xt-fan .xf-card .xf-head { margin:0 0 1rem; }
+.xt-fan .xf-key { font-size:.9em; }
+.xt-fan .xf-key b,.xt-fan .xf-result { color:var(--accent); }
+.xt-fan svg { display:block; width:100%; overflow:visible; margin:.6rem 0; }
+.xt-fan svg text { fill:currentColor; font:14px sans-serif; }
+.xt-fan .xf-grid { stroke:var(--line); }
+.xt-fan polyline { fill:none; stroke-linejoin:round; }
+.xt-fan .xf-original { stroke:#8996aa; stroke-width:3; stroke-dasharray:6 5; }
+.xt-fan .xf-preview { stroke:var(--accent); stroke-width:3; }
+.xt-fan .xf-point { stroke:var(--accent); fill:white; stroke-width:3; cursor:grab; touch-action:none; }
+.xt-fan .xf-point[data-selected=true] { fill:var(--accent); stroke:#75d8bc; }
+.xt-fan .xf-point[data-index="6"] { fill:#75869d; stroke:white; cursor:default; }
+.xt-fan .xf-row { display:grid; grid-template-columns:1.5rem 1fr 1fr 3.2rem; gap:.55rem; padding:.46rem .4rem; align-items:center; }
+.xt-fan .xf-row:first-child { font-weight:600; border-bottom:1px solid var(--line); }
+.xt-fan .xf-row[data-selected=true] { background:rgba(10,164,143,.12); border-radius:5px; }
+.xt-fan .xf-row input[type=number] { width:100%; min-width:0; box-sizing:border-box; margin:0; }
+.xt-fan .xf-actions button { margin:0; }
+.xt-fan .xf-note[data-error=true] { color:#b34728; font-weight:bold; }
+.xt-fan .xf-result { margin:.6rem 0; font-weight:bold; }
+@media(max-width:850px) {
+    .xt-fan .xf-layout { grid-template-columns:minmax(0,1fr); }
+    .xt-fan .xf-card { padding:.75rem; }
+    .xt-fan svg text { font-size:19px; }
+    .xt-fan .xf-point { r:11px; }
+}
