@@ -6,6 +6,7 @@ const fs = require('node:fs');
 class Element {
     constructor(tag, attrs, children = []) {
         this.tag = tag;
+        this.style = {};
         this.attrs = attrs || {};
         this.children = [].concat(children);
     }
@@ -17,7 +18,10 @@ class Element {
 }
 const E = (tag, attrs, children) => new Element(tag, attrs, children);
 const src = fs.readFileSync('htdocs/luci-static/resources/view/status/xtm330.js', 'utf8');
+const curve = [[30000,84],[40000,84],[46000,84],[50000,84],[54000,88],[57000,96],[60000,252]];
 const ok = { available: true, temp5: 45000, temp6: 46000, rpm: 1844, pwm: 84,
+    chip: 'w83793', curve5: curve, curve6: curve, at: 100000,
+    history: JSON.stringify({recent:[[99900,44000,45000,1812]], minutes:[[14000,41000,43000,1700],[98000,45000,45000,1800],[99500,45000,45000,1801]]}),
     alarm: 0, map5: 1, map6: 1 };
 let response = ok, refresh, calls = 0, immediate = true;
 const rpc = { declare(spec) {
@@ -44,11 +48,24 @@ async function test() {
     refresh = originalRefresh;
     assert.match(deferred.textContent, /1844 RPM/);
     assert.equal(calls, 3);
-    assert.match(page.textContent, /45 °C.*46 °C.*1844 RPM.*33 %/);
+    assert.match(page.textContent, /45 °C.*46 °C.*1844 RPM.*33%/);
+    assert.match(page.textContent, /Measured.*46 °C.*33%/);
+    const all = e => [e, ...e.children.filter(c => c instanceof Element).flatMap(all)];
+    const buttons = all(page).filter(e => e.tag === 'button');
+    assert.equal(buttons.length,4);
+    for (const [i,min] of [1812,1801,1800,1700].entries()) {
+        buttons[i].onclick();
+        assert.ok(page.textContent.includes('Min '+min+'  ·  Max 1844 RPM'));
+        assert.equal(buttons[i].attrs['aria-pressed'],'true');
+    }
+    const plot = all(page).find(e=>e.attrs['class']==='xt-surface');
+    plot.onkeydown({key:'End',preventDefault(){}});
+    assert.match(page.textContent, /T5 45 °C.*T6 46 °C/);
+    plot.onblur();
     assert.match(page.textContent, /84 \/ 255.*temp5, temp6/);
     response = { ...ok, temp5: null, pwm: 0 };
     await refresh();
-    assert.match(page.textContent, /Unavailable.*0 %/);
+    assert.match(page.textContent, /unavailable.*0%/);
     response = { ...ok, rpm: 0 };
     await refresh();
     assert.match(page.textContent, /zero RPM/);

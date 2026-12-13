@@ -3,135 +3,267 @@
 'require rpc';
 'require poll';
 
-const status = rpc.declare({
-    object: 'luci.xtm330',
-    method: 'status',
-    expect: { '': {} }
+const readStatus = rpc.declare({
+    object: 'luci.xtm330', method: 'status', params: ['history'], expect: { '': {} }
 });
-
-const metrics = [
-    { key: 'temp5', label: _('Temperature 5'), unit: '°C', span: 4, color: '#138579' },
-    { key: 'temp6', label: _('Temperature 6'), unit: '°C', span: 4, color: '#138579' },
-    { key: 'rpm', label: _('Fan 1 speed'), unit: 'RPM', span: 100, color: '#367dcc' },
-    { key: 'pwm', label: _('PWM1 duty cycle'), unit: '%', span: 10, color: '#8061c4' }
-];
-
-function value(data, key) {
-    const n = data[key];
-    if (!Number.isFinite(n)) return null;
-    if (key === 'pwm') return Math.round(n * 100 / 255);
-    if (key === 'temp5' || key === 'temp6') return Math.round(n / 100) / 10;
-    return n;
-}
+const finite = Number.isFinite;
+const pct = n => finite(n) ? Math.round(n * 100 / 255) : null;
+const deg = n => finite(n) ? Math.round(n / 100) / 10 : null;
+const fmt = (n, unit) => finite(n) ? n + unit : '—';
+const el = (tag, cls, content) => E(tag, { 'class': cls }, content);
+const clock = (s, seconds) => new Date(s * 1000).toLocaleTimeString([], {
+    hour: '2-digit', minute: '2-digit', ...(seconds ? {second: '2-digit'} : {}), hourCycle: 'h23'
+});
+const colors = ['#078575', '#d07117', '#3575ca', '#8556bd'];
 
 function svg(tag, attrs) {
-    const elem = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (const [k, v] of Object.entries(attrs)) elem.setAttribute(k, v);
-    return elem;
+    const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k,v] of Object.entries(attrs)) node.setAttribute(k, v);
+    return node;
 }
 
-function draw(card, history, now) {
-    const m = card.metric;
-    const series = history.map(s => value(s.data, m.key));
-    const valid = series.filter(Number.isFinite);
-    const current = series[series.length - 1];
-    card.number.textContent = current == null ? '—' : String(current);
-    card.unit.textContent = current == null ? _('Unavailable') : m.unit;
-    card.plot.replaceChildren();
-    card.range.textContent = '';
-    if (!valid.length) return;
+function scale(values, step, fallback) {
+    if (!values.length) return fallback;
+    let lo = Math.min(...values), hi = Math.max(...values);
+    while (hi - lo > step * 3) step *= 2;
+    const base = Math.floor((lo + hi) / (2 * step)) * step - 2 * step;
+    const bottom = lo >= 0 ? Math.max(0, Math.min(base, Math.floor(lo / step) * step)) : base;
+    return [bottom, Math.max(bottom + 4 * step, Math.ceil(hi / step) * step)];
+}
 
-    const min = Math.min(...valid), max = Math.max(...valid);
-    const span = Math.max(max - min, m.span);
-    const mid = (max + min) / 2;
-    card.range.textContent = _('Min') + ' ' + min + '   ·   ' + _('Max') + ' ' + max + ' ' + m.unit;
-    const start = Math.max(now - 300000, Math.min(now - 30000, history[0].at));
-    let path = '', last = null;
-    series.forEach((v, i) => {
-        if (v == null) { last = null; return; }
-        const t = history[i].at;
-        const x = 4 + 392 * (t - start) / (now - start);
-        const y = 31 - (v - mid) * 48 / span;
-        path += (last == null || t - last > 12000 ? 'M' : 'L') + x + ' ' + y + ' ';
-        if (i === series.length - 1)
-            card.plot.appendChild(svg('circle', { cx: x, cy: y, r: 3.5, fill: m.color }));
-        last = t;
+function graph(label) {
+    const yaxis = el('div', 'xt-y'), xaxis = el('div', 'xt-x');
+    const plot = svg('svg', { viewBox: '0 0 600 160', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+    const tip = el('div','xt-tip'), cursor = el('div','xt-cursor');
+    const surface = E('div', { 'class':'xt-surface', tabindex: '0', role:'group', 'aria-label': label },
+        [plot, cursor, tip]);
+    const node = el('div','xt-graph',[yaxis, surface, xaxis]);
+    let points = [], selected = -1, pointer = null;
+
+    function hide() {
+        tip.hidden = cursor.hidden = true;
+        pointer = null;
+        selected = -1;
+    }
+    function show(i) {
+        if (!points.length) return hide();
+        selected = Math.max(0, Math.min(i, points.length-1));
+        const p = points[selected];
+        tip.textContent = p.text;
+        tip.hidden = cursor.hidden = false;
+        cursor.style.left = (p.x * 100) + '%';
+        tip.style.left = Math.max(0, Math.min(surface.clientWidth - tip.offsetWidth,
+            p.x * surface.clientWidth - tip.offsetWidth / 2)) + 'px';
+    }
+    function nearest(x) {
+        let i = 0;
+        for (let j = 1; j < points.length; j++)
+            if (Math.abs(points[j].x-x) < Math.abs(points[i].x-x)) i = j;
+        show(i);
+    }
+    hide();
+    surface.onpointermove = surface.onpointerdown = e => {
+        const rect = surface.getBoundingClientRect();
+        pointer = (e.clientX - rect.left) / rect.width;
+        nearest(pointer);
+    };
+    surface.onpointerleave = e => { if (e.pointerType !== 'touch') hide(); };
+    surface.onblur = hide;
+    surface.onkeydown = e => {
+        if (e.key === 'Escape') return hide();
+        if (!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+        e.preventDefault();
+        pointer = null;
+        show(e.key === 'Home' ? 0 : e.key === 'End' || selected < 0 ?
+            points.length - 1 : selected + (e.key === 'ArrowLeft' ? -1 : 1));
+    };
+
+    function draw(range, ticks, rows, series, gap, marker) {
+        const [low, high] = range;
+        const y = n => 156 - 152 * (n - low) / (high - low);
+        const line = (d, color, width, dashed) => svg('path', {
+            d, fill:'none', stroke:color, 'stroke-width':width, 'stroke-linejoin':'round',
+            'stroke-dasharray': dashed ? '6 5' : 'none', 'vector-effect':'non-scaling-stroke'
+        });
+        yaxis.replaceChildren(...Array.from({ length: 5 }, (_,i) =>
+            E('span',{},String(+(high - i * (high-low) / 4).toFixed(1)))));
+        xaxis.replaceChildren(...ticks.map(t => E('span',{},t)));
+        plot.replaceChildren();
+        for (let j = 0; j < 5; j++) {
+            const h = 4 + j * 38;
+            plot.appendChild(line('M0 '+h+'H600','rgba(130,145,160,.28)',1));
+        }
+        points = rows;
+        for (const [idx,color,dashed] of series) {
+            let path = '', last = null;
+            rows.forEach((p,i) => {
+                const v = p.values[idx];
+                if (!finite(v)) { last = null; return; }
+                const x = 4 + p.x * 592;
+                const start = last == null || p.t - last > gap;
+                path += (start ? 'M' : 'L') + x.toFixed(2) + ' ' + y(v).toFixed(2) + ' ';
+                if (marker || start || i === rows.length-1)
+                    plot.appendChild(svg('circle',{ cx:x, cy:y(v), r:dashed ? 2.4 : 3.8, fill:color }));
+                last = p.t;
+            });
+            if (path) plot.appendChild(line(path,color,dashed ? 2.5 : 2.8,dashed));
+        }
+        if (marker && finite(marker.value)) {
+            const x = 4 + marker.x * 592;
+            plot.appendChild(line('M'+x+' 156V'+y(marker.value),'currentColor',1.2,true));
+            plot.appendChild(svg('circle',{cx:x,cy:y(marker.value),r:7,fill:'currentColor',stroke:'#fff','stroke-width':2}));
+            points = rows.concat(marker).sort((a,b) => a.x-b.x);
+        }
+        if (pointer != null) nearest(pointer);
+        else if (selected >= 0) show(selected);
+    }
+    return {node, draw};
+}
+
+function historyRows(samples, now, seconds) {
+    return samples.filter(r => r[0] >= now-seconds && r[0] <= now).map(r => ({
+        t:r[0], x:1-(now-r[0])/seconds, values:[deg(r[1]),deg(r[2]),r[3]],
+        text:clock(r[0],true)+'  ·  T5 '+fmt(deg(r[1]),' °C')+'  ·  T6 '+fmt(deg(r[2]),' °C')+'  ·  '+fmt(r[3],' RPM')
+    }));
+}
+
+function curveRows(d) {
+    const a = d.curve5 || [], b = d.curve6 || [];
+    const equal = JSON.stringify(a) === JSON.stringify(b);
+    const temps = Array.from(new Set(a.concat(b).map(p => p[0]/1000))).sort((x,y) => x-y);
+    const mapped = [5,6].filter(n => d['map'+n] & 1);
+    const readings = mapped.map(n => deg(d['temp'+n])).filter(finite);
+    const hot = readings.length ? Math.max(...readings) : null;
+    const duty = pct(d.pwm);
+    const bounds = temps.concat(finite(hot) ? [hot] : []);
+    const low = Math.min(30, Math.floor(Math.min(...bounds)/5)*5);
+    const high = Math.max(60, Math.ceil(Math.max(...bounds)/5)*5);
+    const pos = n => (n-low)/(high-low);
+    const rows = temps.map(t => {
+        const values = [a,b].map(c => pct(c.find(p => p[0] === t*1000)?.[1]));
+        return { t, x:pos(t), values, text:t+' °C  ·  '+(equal ? fmt(values[0],'%') :
+            'T5 '+fmt(values[0],'%')+'  ·  T6 '+fmt(values[1],'%')) };
     });
-    card.plot.appendChild(svg('path', { d: path, fill: 'none', stroke: m.color,
-        'stroke-width': 2.5, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
-}
-
-function makeCard(metric) {
-    const number = E('strong'), unit = E('span');
-    const plot = svg('svg', { viewBox: '0 0 400 62', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
-    const range = E('small');
-    const node = E('section', { 'class': 'xtm-metric' }, [
-        E('div', {}, metric.label), E('div', { 'class': 'xtm-reading' }, [number, unit]), plot, range
-    ]);
-    return { metric, number, unit, plot, range, node };
+    const marker = finite(hot) && finite(duty) ? { x:pos(hot), value:duty,
+        text:_('Measured')+'  ·  '+hot+' °C  ·  '+duty+'%' } : null;
+    return {rows, marker, equal, ticks:[low,(low+high)/2,high].map(v=>v+' °C')};
 }
 
 return view.extend({
     render: function() {
-        const cards = metrics.map(makeCard);
-        const updated = E('span', { 'class': 'xtm-time' }, _('Connecting…'));
-        const message = E('div', { role: 'status', 'class': 'xtm-note' });
-        const alarm = E('strong'), mapping = E('strong'), raw = E('strong');
-        const root = E('div', { 'class': 'xtm330' }, [
-            E('link', { rel: 'stylesheet', href: L.resource('xtm330/dashboard.css') }),
-            E('div', { 'class': 'xtm-head' }, [
-                E('h2', {}, _('WatchGuard XTM 330')), updated
+        const temp = graph(_('Temperature history in degrees Celsius'));
+        const fan = graph(_('Fan speed history in RPM'));
+        const curve = graph(_('Configured PWM duty by temperature'));
+        const t5 = E('strong'), t6 = E('strong'), rpm = E('strong'), pwm = E('strong');
+        const tempFoot = E('small'), fanFoot = E('small'), raw = E('span'), fill = E('div');
+        const description = E('div'), measured = E('strong'), controller = E('div');
+        const timeLabel = E('small'), historyLabel = E('small');
+        const note = E('div',{ role:'status', 'class':'xt-note' });
+        const choices = [[300,'5 min'],[900,'15 min'],[3600,'1 h'],[86400,'24 h']];
+        let seconds = 300, pending = null, now = 0, archive = [], live = [], data = {}, fetched = 0;
+        const buttons = choices.map(([duration,title]) => {
+            const btn = E('button',{type:'button','aria-pressed':String(duration === seconds)},title);
+            btn.onclick = () => {
+                seconds = duration;
+                buttons.forEach(b => b.setAttribute('aria-pressed',String(b === btn)));
+                drawHistory();
+            };
+            return btn;
+        });
+        const panel = (title,nodes) => el('section','xt-panel',[el('h3','xt-title',title),...nodes]);
+        const root = el('div','xtm330',[
+            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=020'}),
+            el('div','xt-head',[E('h2',{},_('WatchGuard XTM 330')),timeLabel]),
+            el('div','xt-head xt-controls',[el('div','xt-buttons',buttons),historyLabel]),
+            note,
+            el('div','xt-grid',[
+                panel(_('Temperature (°C)'),[
+                    el('div','xt-values',[el('span','xt-t5',[_('Temp 5')+' ',t5]),el('span','xt-t6',[_('Temp 6')+' ',t6])]),
+                    temp.node,tempFoot]),
+                panel(_('Fan 1 speed (RPM)'),[el('div','xt-values',[rpm]),fan.node,fanFoot]),
+                panel(_('PWM1 duty cycle'),[
+                    el('div','xt-values',[pwm,raw]),
+                    el('div','xt-meter',[fill]),
+                    el('div','xt-ticks',['0%','25%','50%','75%','100%'].map(v=>E('span',{},v))),
+                    el('p','xt-caption',_('PWM is the fan control signal. RPM shows the actual speed.')),
+                    controller]),
+                panel(_('Configured fan curve (PWM %)'),[el('div','xt-values',[measured]),curve.node,description])
             ]),
-            E('p', {}, _('Cooling history for up to five minutes while this page is open. Each chart scales independently.')),
-            message,
-            E('div', { 'class': 'xtm-grid' }, cards.map(c => c.node)),
-            E('h3', {}, _('Fan controller')),
-            E('div', { 'class': 'xtm-panel' }, [
-                E('div', {}, [E('span', {}, _('Controller')), E('strong', {}, 'W83793 · 0-002d')]),
-                E('div', {}, [E('span', {}, _('Fan 1 alarm')), alarm]),
-                E('div', {}, [E('span', {}, _('PWM1 output')), raw]),
-                E('div', {}, [E('span', {}, _('Sensors mapped to PWM1')), mapping])
-            ]),
-            E('p', {}, _('PWM is the control signal as a percentage of 255. RPM is the measured fan speed.'))
+            el('p','xt-hint',_('Hover, tap or use the arrow keys on a chart to inspect a sample. History is kept in router RAM and resets on reboot.'))
         ]);
-        let history = [], pending = null;
 
-        function update(data) {
-            const now = Date.now();
-            const available = data && data.available === true;
-            const d = available ? data : {};
-            history = history.filter(s => s.at >= now - 300000 && s.at <= now).slice(-60);
-            history.push({ at: now, data: d });
-            cards.forEach(c => draw(c, history, now));
-            updated.textContent = available ? _('Updated') + ' ' + new Date(now).toLocaleTimeString() : _('No live data');
-            const missing = _('Unavailable');
-            raw.textContent = Number.isFinite(d.pwm) ? d.pwm + ' / 255' : missing;
-            alarm.textContent = d.alarm === 1 ? _('Active') : d.alarm === 0 ? _('Clear') : missing;
-            mapping.textContent = Number.isFinite(d.map5) && Number.isFinite(d.map6)
-                ? [d.map5 & 1 ? 'temp5' : '', d.map6 & 1 ? 'temp6' : ''].filter(Boolean).join(', ') || _('Neither')
-                : missing;
-            let warning = '';
-            if (!data || data.available == null) warning = _('Cannot read cooling data. Retrying automatically.');
-            else if (!available) warning = _('XTM 330 or W83793 not detected. Check the model and sensor driver.');
-            else if (d.alarm === 1) warning = _('The controller reports a Fan 1 alarm.');
-            else if (d.rpm === 0) warning = _('Fan 1 reports zero RPM. Check the fan and tachometer.');
-            else if (metrics.some(m => value(d, m.key) == null)) warning = _('Some sensor readings are unavailable.');
-            if (message.textContent !== warning) message.textContent = warning;
+        function drawHistory() {
+            const cutoff = live.length ? live[0][0] : now+1;
+            const rows = historyRows(archive.filter(r => r[0] < cutoff).concat(live),now,seconds);
+            const ticks = [clock(now-seconds),clock(now-seconds/2),_('Now')];
+            const temps = rows.flatMap(p=>p.values.slice(0,2)).filter(finite);
+            const speeds = rows.map(p=>p.values[2]).filter(finite);
+            const gap = seconds > 900 ? 95 : 13;
+            temp.draw(scale(temps,2,[40,48]),ticks,rows,[[0,colors[0],false],[1,colors[1],true]],gap);
+            fan.draw(scale(speeds,25,[0,2000]),ticks,rows,[[2,colors[2],false]],gap);
+            const range = (v,unit) => v.length ? _('Min')+' '+Math.min(...v)+'  ·  '+_('Max')+' '+Math.max(...v)+unit : _('No samples');
+            const same = rows.length && rows.every(r => finite(r.values[0]) && r.values[0] === r.values[1]);
+            tempFoot.textContent = range(temps,' °C')+(same ? '  ·  '+_('Both sensors overlap') : '');
+            fanFoot.textContent = range(speeds,' RPM');
+            historyLabel.textContent = rows.length ? _('First sample')+' '+clock(rows[0].t,true)+'  ·  '+rows.length+' '+_('samples') : _('Waiting for history');
         }
 
-        // poll.add() may call refresh immediately. Share the request with render().
+        function update(result) {
+            const d = result?.available ? result : {};
+            data = d;
+            now = d.at || Math.floor(Date.now()/1000);
+            if (d.history) {
+                try {
+                    const log = JSON.parse(d.history);
+                    const first = log.recent[0]?.[0] || now;
+                    archive = log.minutes.filter(r=>r[0]<first).concat(log.recent);
+                    live = [];
+                    fetched = now;
+                } catch (_) { fetched = 0; }
+            }
+            live = live.filter(r => r[0] > now-900 && r[0] < now).slice(-180);
+            live.push([now,d.temp5,d.temp6,d.rpm]);
+            const missing = _('Unavailable');
+            t5.textContent = fmt(deg(d.temp5),' °C');
+            t6.textContent = fmt(deg(d.temp6),' °C');
+            rpm.textContent = fmt(d.rpm,' RPM');
+            pwm.textContent = fmt(pct(d.pwm),'%');
+            raw.textContent = finite(d.pwm) ? d.pwm+' / 255' : missing;
+            fill.style.width = (pct(d.pwm) || 0)+'%';
+            const alarm = d.alarm === 1 ? _('Active') : d.alarm === 0 ? _('Clear') : missing;
+            const mapping = finite(d.map5) && finite(d.map6) ?
+                [d.map5 & 1 ? 'temp5' : '', d.map6 & 1 ? 'temp6' : ''].filter(Boolean).join(', ') || _('Neither') : missing;
+            const detail = (label,v) => el('div','xt-detail',[E('span',{},label),E('b',{},v)]);
+            controller.replaceChildren(detail(_('Controller'),d.chip || missing),detail(_('Fan 1 alarm'),alarm),
+                detail(_('Mapped to PWM1'),mapping));
+            timeLabel.textContent = d.available ? _('Updated')+' '+clock(now,true)+'  ·  '+_('Every 5 seconds') : _('No live data');
+            let warning = '';
+            if (!result || result.available == null) warning = _('Cannot read cooling data. Retrying automatically.');
+            else if (!d.available) warning = _('XTM 330 or W83793 not detected. Check the model and sensor driver.');
+            else if (d.alarm === 1) warning = _('The controller reports a Fan 1 alarm.');
+            else if (d.rpm === 0) warning = _('Fan 1 reports zero RPM. Check the fan and tachometer.');
+            else if (![d.temp5,d.temp6,d.rpm,d.pwm].every(finite)) warning = _('Some sensor readings are unavailable.');
+            if (note.textContent !== warning) note.textContent = warning;
+            drawHistory();
+            const c = curveRows(d);
+            curve.draw([0,100],c.ticks,c.rows,c.equal ? [[0,colors[3],false]] :
+                [[0,colors[0],false],[1,colors[1],true]],Infinity,c.marker);
+            measured.textContent = c.marker?.text || _('No measured point');
+            description.textContent = !c.rows.length ? _('Curve unavailable') :
+                (c.equal ? _('Temp 5 and 6 share the same curve.') : _('Solid line: Temp 5. Dashed line: Temp 6.'))+
+                ' '+_('The dot shows measured PWM at the warmer mapped sensor.');
+        }
+
         function refresh() {
             if (!pending) {
-                pending = Promise.resolve().then(() => status())
-                    .then(update, () => update(null))
-                    .finally(() => { pending = null; });
+                const needHistory = !fetched || now-fetched >= 60 || now < fetched || !data.available;
+                pending = Promise.resolve().then(() => readStatus(needHistory))
+                    .then(update, () => update(null)).finally(() => { pending = null; });
             }
             return pending;
         }
         poll.add(refresh, 5);
         return refresh().then(() => root);
     },
-    handleSaveApply: null,
-    handleSave: null,
-    handleReset: null
+    handleSaveApply: null, handleSave: null, handleReset: null
 });

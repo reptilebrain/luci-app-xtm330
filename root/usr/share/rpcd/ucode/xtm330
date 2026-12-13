@@ -12,13 +12,27 @@ function reading(file, low, high) {
     return value >= low && value <= high ? value : null;
 }
 
-function status() {
+function curve(sensor) {
+    let points = [];
+    for (let i = 1; i <= 7; i++) {
+        const path = sprintf('temp%d_auto_point%d_', sensor, i);
+        const t = reading(path + 'temp', -55000, 127000);
+        const p = reading(path + 'pwm', 0, 255);
+        if (t == null || p == null)
+            return [];
+        push(points, [t, p]);
+    }
+    return points;
+}
+
+function status(request) {
     const model = trim(readfile('/tmp/sysinfo/model') || '');
     const chip = trim(readfile(base + 'name') || '');
     if (model != 'WatchGuard XTM 330 (NC5AE7)' || chip != 'w83793')
         return { available: false, model: model, chip: chip };
 
-    return {
+    let result = {
+        at: time(),
         available: true,
         model: model,
         chip: chip,
@@ -30,6 +44,13 @@ function status() {
         map5: reading('temp5_auto_channels_pwm', 0, 255),
         map6: reading('temp6_auto_channels_pwm', 0, 255)
     };
+    if (request) {
+        result.curve5 = curve(5);
+        result.curve6 = curve(6);
+        if (request.args?.history)
+            result.history = readfile('/tmp/xtm330-history/samples.json', 131072) || '';
+    }
+    return result;
 }
 
-return { 'luci.xtm330': { status: { call: status } } };
+return { 'luci.xtm330': { status: { args: { history: false }, call: status } } };

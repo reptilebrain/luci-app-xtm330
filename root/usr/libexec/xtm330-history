@@ -1,0 +1,44 @@
+'use strict';
+
+import { mkdir, lstat, readfile, rename, writefile } from 'fs';
+
+const dir = '/tmp/xtm330-history';
+const file = dir + '/samples.json';
+mkdir(dir, 0700);
+const info = lstat(dir);
+if (info?.type != 'directory' || info.uid != 0 || (info.mode & 077))
+    die('Unsafe history directory');
+
+const sample = loadfile('/usr/share/rpcd/ucode/xtm330')()['luci.xtm330'].status.call;
+let log = { recent: [], minutes: [] };
+try {
+    const saved = json(readfile(file, 131072) || '{}');
+    if (type(saved.recent) == 'array' && type(saved.minutes) == 'array')
+        log = saved;
+} catch (e) {
+    warn('Ignoring an unreadable history cache');
+}
+
+function append(rows, row, maxage, limit) {
+    const now = row[0];
+    if (length(rows) && rows[-1][0] > now)
+        splice(rows, 0, length(rows));
+    while (length(rows) && (rows[0][0] < now - maxage || length(rows) >= limit))
+        shift(rows);
+    if (!length(rows) || rows[-1][0] < now)
+        push(rows, row);
+}
+
+while (true) {
+    const d = sample();
+    if (d.available) {
+        const row = [d.at, d.temp5, d.temp6, d.rpm];
+        append(log.recent, row, 900, 181);
+        if (!length(log.minutes) || d.at < log.minutes[-1][0] || d.at >= log.minutes[-1][0] + 60)
+            append(log.minutes, row, 86400, 1441);
+        const payload = sprintf('%J', log);
+        if (writefile(file + '.new', payload) != length(payload) || !rename(file + '.new', file))
+            die('Could not update cooling history');
+    }
+    sleep(5000);
+}

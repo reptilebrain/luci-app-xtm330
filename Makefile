@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 LUCI_TITLE:=WatchGuard XTM 330 cooling dashboard
 LUCI_DEPENDS:=+luci-base +luci-mod-status +rpcd-mod-ucode +ucode-mod-fs
-PKG_VERSION:=0.1.1
+PKG_VERSION:=0.2.0
 PKG_RELEASE:=1
 PKG_LICENSE:=MIT
 
