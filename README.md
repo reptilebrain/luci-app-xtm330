@@ -1,6 +1,6 @@
 # luci-app-xtm330
 
-Version 0.7.0 adds hierarchical LCD navigation to the virtual front panel. The app includes **System → XTM 330 Fan** alongside the LCD settings and **Status → XTM330**
+Version 0.8.0 adds a visual editor for the LCD menu. The app includes **System → XTM 330 Fan** alongside the LCD settings and **Status → XTM330**
 on the WatchGuard XTM 330 (NC5AE7). Cooling data refreshes every five seconds.
 Select **5 min**, **15 min**, **1 h** or **24 h**. Hover, tap or focus a
 chart and use the arrow keys to inspect readings. Home and End select
@@ -130,6 +130,28 @@ Run `node tests/settings.js` to test form behavior with simulated LuCI
 objects. On the device compare `uci show xtm330-lcd` with the form and
 `xtm330-lcd --panel status` with the display after applying changes.
 
+## LCD menu editor
+
+Open **System → XTM 330 Menu** with write access to the LCD settings.
+Upgrade both the xtm330-lcd binary and its init script to 0.8.0 first.
+Keep the existing UCI configuration. Without a custom tree, the service
+uses the built-in menu.
+
+1. Select an item to edit it or add a screen with **+ Screen**.
+2. Choose two rows from 42 presets or type custom text (20 characters per row).
+3. Drag items to reorder them or use the move controls and parent selector.
+   Give every submenu at least one child. The limit is 48 items over four levels.
+4. Test navigation in **Preview**. Its buttons use sample data in your browser.
+5. Choose **Save & Apply** to restart the LCD service with the new menu.
+   Press Right on **Status → XTM330** or the physical panel to verify live values.
+
+**Undo** steps back through local edits. **Restore defaults** followed by
+**Save & Apply** removes the custom tree. Neither changes status page rotation.
+
+Run `node tests/menu.js` for the editor tests. Supply the path to a native
+xtm330-lcd executable as the first argument to also validate the generated
+menus against the daemon parser.
+
 ## Virtual front panel
 
 Install and start [xtm330-lcd](https://github.com/reptilebrain/xtm330-lcd)
@@ -185,7 +207,7 @@ fan or LCD services.
 
 ## Manual installation
 
-For a first installation, check that the fifteen destination files are free.
+For a first installation, check that the seventeen destination files are free.
 From this directory on a Linux workstation, replace ROUTER with the SSH
 destination for the appliance. The two archives contain only the app files.
 
@@ -269,6 +291,8 @@ the following files and reload rpcd.
 - `/usr/share/rpcd/acl.d/luci-app-xtm330-panel.json`
 - `/usr/share/rpcd/acl.d/luci-app-xtm330-settings.json`
 - `/www/luci-static/resources/view/system/xtm330.js`
+- `/www/luci-static/resources/view/system/xtm330-menu.js`
+- `/www/luci-static/resources/xtm330/menu.css`
 - `/usr/share/rpcd/ucode/xtm330-fan`
 - `/usr/share/rpcd/acl.d/luci-app-xtm330-fan.json`
 - `/www/luci-static/resources/view/system/xtm330-fan.js`
