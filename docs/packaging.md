@@ -8,6 +8,15 @@ build and an attended firmware upgrade are separate workflows.
 
 ## Verification status
 
+The [reinstallation test](test-report.md#direct-start-on-reinstallation) used a locally
+signed 0.8.0-r4 candidate on one XTM 330. The service started without
+the missing-service warning. The release APK has the same installed file
+hashes and package scripts, but a different archive checksum. Use the
+checksum supplied with the release. The published archive itself has
+not been tested on hardware.
+
+### Earlier signed release
+
 The [signed upgrade from 0.8.0-r2 to 0.8.0-r3](test-report.md#signed-apk-upgrade-on-2026-12-13)
 passed on one NC5AE7 with the verified HardHQ public key installed
 in the default APK trust store. The temporary key directory procedure
@@ -37,7 +46,7 @@ verified during that trial. The installation and removal examples below are for 
 
 ## Download and verify
 
-**[Latest release](https://github.com/reptilebrain/luci-app-xtm330/releases/latest)** · [Signed APK (0.8.0-r3)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/luci-app-xtm330-0.8.0-r3.apk) · [SHA-256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/luci-app-xtm330-0.8.0-r3.apk.sha256) · [Public key](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r3)
+**[Latest release](https://github.com/reptilebrain/luci-app-xtm330/releases/latest)** · [Signed APK (0.8.0-r4)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/luci-app-xtm330-0.8.0-r4.apk) · [SHA-256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/luci-app-xtm330-0.8.0-r4.apk.sha256) · [Public key](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r4)
 
 Save the APK, its SHA-256 file and the public PEM from **the same release**.
 Older unsigned releases and unsigned CI artifacts cannot pass these signature checks.
@@ -55,8 +64,8 @@ set -eu
 keys=$(mktemp -d)
 cp hardhq-xtm330-2026.pem "$keys/"
 echo "c7eb159208e72f317b6b1832db1618d6720f9402e71c4a45dc08dc1e9db8c6b8  $keys/hardhq-xtm330-2026.pem" | sha256sum -c -
-test "$(sha256sum luci-app-xtm330-0.8.0-r3.apk)" = "$(cat luci-app-xtm330-0.8.0-r3.apk.sha256)"
-apk --keys-dir "$keys" verify ./luci-app-xtm330-0.8.0-r3.apk
+test "$(sha256sum luci-app-xtm330-0.8.0-r4.apk)" = "$(cat luci-app-xtm330-0.8.0-r4.apk.sha256)"
+apk --keys-dir "$keys" verify ./luci-app-xtm330-0.8.0-r4.apk
 ```
 
 The [original hardware test](#original-migration) covered migration on one device with LuCI 0.8.0-r2, LCD 0.8.0-r1 and fan 0.1.0-r1. For an existing manual installation, [review the migration precautions](#existing-manual-installations) before making changes. For a supervised package trial, follow the [clean-device procedure](#clean-device-trial-unverified). The manual guide above remains an alternative for a fresh setup. Keep the APK and checksum off the router for recovery.
@@ -69,7 +78,7 @@ findutils, Python 3, tar and zstd. Run from the repository root on a revision co
 ```sh
 ./packaging/build.sh
 cd dist
-sha256sum -c luci-app-xtm330-0.8.0-r3.apk.sha256
+sha256sum -c luci-app-xtm330-0.8.0-r4.apk.sha256
 ```
 
 The script verifies the pinned OpenWrt SDK archive before extraction,
@@ -108,15 +117,15 @@ test "$(cat /tmp/sysinfo/model)" = 'WatchGuard XTM 330 (NC5AE7)'
 keys=$(mktemp -d)
 cp hardhq-xtm330-2026.pem "$keys/"
 echo "c7eb159208e72f317b6b1832db1618d6720f9402e71c4a45dc08dc1e9db8c6b8  $keys/hardhq-xtm330-2026.pem" | sha256sum -c -
-test "$(sha256sum luci-app-xtm330-0.8.0-r3.apk)" = "$(cat luci-app-xtm330-0.8.0-r3.apk.sha256)"
-apk --keys-dir "$keys" verify ./luci-app-xtm330-0.8.0-r3.apk
-apk --keys-dir "$keys" --no-network add --simulate ./luci-app-xtm330-0.8.0-r3.apk
+test "$(sha256sum luci-app-xtm330-0.8.0-r4.apk)" = "$(cat luci-app-xtm330-0.8.0-r4.apk.sha256)"
+apk --keys-dir "$keys" verify ./luci-app-xtm330-0.8.0-r4.apk
+apk --keys-dir "$keys" --no-network add --simulate ./luci-app-xtm330-0.8.0-r4.apk
 ```
 
 Only after a successful review, in the same shell:
 
 ```sh
-apk --keys-dir "$keys" --no-network add ./luci-app-xtm330-0.8.0-r3.apk
+apk --keys-dir "$keys" --no-network add ./luci-app-xtm330-0.8.0-r4.apk
 /etc/init.d/xtm330-history status
 ```
 
