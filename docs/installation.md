@@ -1,0 +1,85 @@
+# Install and maintain the LuCI app
+
+## Requirements
+
+Tested on one XTM 330 running OpenWrt 25.12.5 with LuCI Bootstrap,
+`luci-base`, `luci-mod-status`, `rpcd-mod-ucode`, `ucode`, `ucode-mod-fs` and the W83793 driver.
+The backend checks the board name and the chip at
+`/sys/bus/i2c/devices/0-002d`. The cooling dashboard does not require the separate
+fan or LCD services.
+
+## Manual installation
+
+For a first installation, check that the [seventeen destination files](#manual-removal) are free.
+From the repository root on a Linux workstation, replace ROUTER with the SSH
+destination for the appliance. Use a clean checkout. The commands copy everything under the specified directories.
+
+```sh
+tar -C root -cf - usr etc | ssh ROUTER 'tar -C / -xf -'
+tar -C htdocs -cf - luci-static | ssh ROUTER 'tar -C /www -xf -'
+ssh ROUTER '/etc/init.d/rpcd reload && /etc/init.d/xtm330-history enable && /etc/init.d/xtm330-history restart'
+```
+
+Sign in again if required and reload LuCI. Open **Status → XTM330**
+or `/cgi-bin/luci/admin/status/xtm330`. If the menu is missing, check
+the ACL, the rpcd log and the LuCI menu cache. A manually copied
+installation may need to be reapplied after a firmware upgrade.
+
+The Makefile targets an OpenWrt build tree with the LuCI feed installed.
+The original hardware trial used manual copies. The feed Makefile has not
+been verified by that trial. The [standalone APK build](packaging.md) was tested separately.
+
+## Access and security
+
+Use a trusted administration network. Read-only monitoring does not require
+permission to control the panel, modify UCI or apply a fan curve.
+
+### LCD settings
+
+The menu requires `/etc/config/xtm330-lcd` and the luci-app-xtm330-settings ACL, which
+grants UCI access to the display configuration only. Dashboard and panel
+control permissions remain separate.
+
+### Live panel
+
+The separate `luci-app-xtm330-panel` ACL grants read access to
+`luci.xtm330.panel status` and write access to `control`. Grant only read
+access for monitoring. The original cooling ACL remains read-only.
+
+### Fan controller
+
+The luci-app-xtm330-fan ACL grants status and check for read access.
+Only write access adds luci.xtm330.fan apply. The service validates the
+expected active curve again under a lock. No generic shell API is exposed.
+
+## Troubleshooting
+
+- If the panel is unavailable, check the daemon and ACLs with a fresh login. The charts continue working independently.
+- If a System entry is missing, check the [component files](dashboard.md#component-detection) and your permissions.
+- If the graphs are empty, [compare RPC output with the sensor files](test-report.md#verification).
+
+## Manual removal
+
+Run `/etc/init.d/xtm330-history disable` and
+`/etc/init.d/xtm330-history stop`. For a manual installation, remove
+the following files and reload rpcd.
+
+- `/etc/init.d/xtm330-history`
+- `/usr/libexec/xtm330-history`
+- `/usr/share/luci/menu.d/luci-app-xtm330.json`
+- `/usr/share/rpcd/acl.d/luci-app-xtm330.json`
+- `/usr/share/rpcd/ucode/xtm330`
+- `/usr/share/rpcd/ucode/xtm330-panel`
+- `/usr/share/rpcd/acl.d/luci-app-xtm330-panel.json`
+- `/usr/share/rpcd/acl.d/luci-app-xtm330-settings.json`
+- `/www/luci-static/resources/view/system/xtm330.js`
+- `/www/luci-static/resources/view/system/xtm330-menu.js`
+- `/www/luci-static/resources/xtm330/menu.css`
+- `/usr/share/rpcd/ucode/xtm330-fan`
+- `/usr/share/rpcd/acl.d/luci-app-xtm330-fan.json`
+- `/www/luci-static/resources/view/system/xtm330-fan.js`
+- `/www/luci-static/resources/xtm330/fan.css`
+- `/www/luci-static/resources/view/status/xtm330.js`
+- `/www/luci-static/resources/xtm330/dashboard.css`
+
+[Back to the documentation index](../README.md#documentation)
