@@ -166,4 +166,36 @@ links and active fan curves matched the backup. No reboot, in-place
 upgrade, authenticated browser session or physical panel test was performed.
 The packaged hook also propagated a simulated start failure in host tests.
 
+## Published APKs on 2026-12-13
+
+One WatchGuard XTM 330 (NC5AE7) on OpenWrt 25.12.5 ran LuCI 0.8.0-r4,
+LCD 0.8.0-r3 and fan control 0.5.2-r2 individually on an existing system.
+The operator simulated each transaction and installed the downloaded
+GitHub Release APKs offline using the default trust store. No force
+options or signature bypass were used. Only offline index warnings
+appeared. Each single-package state retained 172 packages and all 17
+configuration files. Only the two companions were absent.
+
+With only LuCI installed, the LCD, settings and fan flags were false.
+Panel RPC reported offline. Sensor readings remained available and
+the latest history sample advanced by 10 seconds. The dashboard and fan
+JavaScript files served over HTTP matched disk. All seven ports kept
+their link states and speeds.
+
+### Reboot with all three published packages
+
+The installed APK identifiers and registered hook IDs matched the
+release downloads. The boot ID changed and SSH returned after 42 seconds.
+No manual service restart was needed. All 174 packages, APK world entries,
+startup link targets and hashes of 26 package files, 17 configuration
+files and both public keys matched the pre-reboot backup.
+
+History resumed and both companions were detected. Seven port link
+states and speeds matched. The unauthenticated HTTP request returned
+the login form (403). All four JavaScript files and three stylesheets
+served over HTTP matched their installed copies.
+
+These checks did not cover a clean image, boot with only one component,
+an authenticated browser session or physical panel interaction.
+
 [Back to the documentation index](../README.md#documentation)
