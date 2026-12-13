@@ -34,9 +34,17 @@ After a failure, keep console access and cooling available. Check the APK databa
 
 ## Signing review
 
-Public APKs are unsigned. SHA-256 detects changed bytes, but a checksum from the same release cannot authenticate its author. Each build script passes an optional `APK_SIGN_KEY` path to `apk mkpkg --sign-key`. The scripts do not enforce where this file lives. Keep it outside the checkout. Their internal `--allow-untrusted` checks validate package structure without requiring a trusted signer.
+HardHQ signs GitHub Release APKs starting with LuCI 0.8.0-r3, LCD
+0.8.0-r2 and fan 0.5.2-r2. These are packaging revisions. Hardware results
+for earlier builds do not verify signed installs. Older assets remain
+unsigned. See the [key and verification procedure](packaging.md#download-and-verify).
 
-In isolated source copies, the SDK built each package with a disposable RSA key. Separate `apk verify` checks with an explicit key directory and **without** a trust bypass accepted the matching key and rejected a different key for all three builds. Temporary keys were discarded. No production key, signed public package, router trust bootstrap or feed was tested.
+CI uses disposable keys for positive and negative tests. The release key
+is file-protected on a separate signing host. Anyone with access to the
+signing account can use it. The publisher compares the CI payload with a
+local build, signs it with APK Tools 3 and verifies the result in an isolated
+key directory. The SDK's trust bypass is confined to processing unsigned
+inputs and isolated tests. No production key is supplied to GitHub.
 
 ## Proposed HardHQ feed
 

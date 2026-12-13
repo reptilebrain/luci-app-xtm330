@@ -26,9 +26,9 @@ Cooling readings need the W83793 driver. Neither companion service is required f
 
 ## Quick installation
 
-**[Latest release](https://github.com/reptilebrain/luci-app-xtm330/releases/latest)** · [OpenWrt APK (0.8.0-r2)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r2/luci-app-xtm330-0.8.0-r2.apk) · [SHA-256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r2/luci-app-xtm330-0.8.0-r2.apk.sha256) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r2)
+**[Latest release](https://github.com/reptilebrain/luci-app-xtm330/releases/latest)** · [Signed APK (0.8.0-r3)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/luci-app-xtm330-0.8.0-r3.apk) · [SHA-256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/luci-app-xtm330-0.8.0-r3.apk.sha256) · [Public key](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r3)
 
-Unsigned APK. Tested during a supervised migration on OpenWrt 25.12.5. Fresh APK installation and upgrades remain unverified on hardware. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
+Verify the HardHQ public key and signature first. This signed revision has not been installed on hardware. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
 
 ### Manual alternative
 
