@@ -216,7 +216,7 @@ return view.extend({
                 }
             },'cbi-button-positive');
             ui.showModal(_('Apply to Temp 5 and Temp 6?'),[
-                E('p',{},_('This programs PWM1 immediately and saves the curve for startup. The fan may briefly run at full speed.')),
+                E('p',{},_('This programs PWM1 immediately and saves the curve for startup. Fan speed follows the new curve. Recovery after a failure may run the fan at full speed for several minutes.')),
                 E('pre',{},draft.map(([t,p],i) => (i+1)+'.  '+saved[i][0]+' °C / '+saved[i][1]+' → '+t+' °C / '+p).join('\n')),
                 el('right',[cancel,confirm])
             ]);

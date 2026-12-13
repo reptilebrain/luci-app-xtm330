@@ -1,6 +1,6 @@
 # luci-app-xtm330
 
-Version 0.5.0 adds **System → XTM 330 Fan** alongside the LCD settings and **Status → XTM330**
+Version 0.5.1 includes **System → XTM 330 Fan** alongside the LCD settings and **Status → XTM330**
 on the WatchGuard XTM 330 (NC5AE7). Cooling data refreshes every five seconds.
 Select **5 min**, **15 min**, **1 h** or **24 h**. Hover, tap or focus a
 chart and use the arrow keys to inspect readings. Home and End select
@@ -57,8 +57,10 @@ least 88 by point 5 (54 °C or earlier) and 96 by point 6 (57 °C or earlier).
 The final point is locked at 60 °C / 252. These limits reflect one unit.
 
 Review changes checks the draft against the running controller without
-writing. Only Apply and save programs both tables. This can temporarily
-raise fan speed. The script verifies both channels before saving to
+writing. Only Apply and save programs both tables. With the matching 0.5.1 fan script, live changes update
+one sensor at a time without forcing PWM 252. The curve itself may request
+high speed. Startup and fault recovery still use PWM 252 and the fan may
+take several minutes to slow down. The script verifies both channels before saving to
 /etc/xtm330-fan.curve. Monitor temperatures, alarm and measured RPM after
 applying. If verification fails, check hardware status before retrying.
 
