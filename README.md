@@ -67,7 +67,7 @@ applying. If verification fails, check hardware status before retrying.
 The luci-app-xtm330-fan ACL grants status and check for read access.
 Only write access adds luci.xtm330.fan apply. The service validates the
 expected active curve again under a lock. No generic shell API is exposed.
-Run node tests/fan.js for simulated editor and permission tests.
+Run `node tests/fan.js` for simulated editor and permission tests.
 
 ## LCD settings
 
@@ -196,6 +196,19 @@ LuCI registered the menu entry and served the installed JS and CSS.
 The LCD service remained running. Browser layout checks used the device's
 Bootstrap stylesheet and a captured live response at 390 and 1280 pixels.
 The operator also confirmed the updated layout in the authenticated LuCI view.
+
+### Fan editor trial on 2026-12-13
+
+Using **System → XTM 330 Fan** with the matching 0.5.1 script, the operator
+saved PWM 92 at 54 °C and 104 at 57 °C, then restored 88 and 96 respectively.
+Both Temp 5 and Temp 6 and the saved file matched each curve. At 44–45 °C
+the monitored restore held PWM 84 with no Fan 1 alarm. Measured speed
+stayed between 1,821 and 1,841 RPM throughout the monitoring window.
+
+Monitoring began one second after the first save. The
+[fan-control test report](https://github.com/reptilebrain/xtm330-fan-control/blob/main/README.md#live-save-and-restore-on-2026-12-13)
+includes the timing and sampling limits. Edits that increase cooling demand
+at the current temperature can still raise fan speed.
 
 ## Manual removal
 
