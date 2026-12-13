@@ -1,6 +1,6 @@
 # luci-app-xtm330
 
-Version 0.1.0 adds a read-only cooling dashboard under **Status → XTM330**
+Version 0.1.1 adds a read-only cooling dashboard under **Status → XTM330**
 on the WatchGuard XTM 330 (NC5AE7). The page polls every five seconds.
 It keeps up to five minutes of readings in browser memory. Reloading the
 page clears the history. No samples are written to router storage.
@@ -51,7 +51,8 @@ The hardware trial used the files directly. The package build is untested.
 ## Verification
 
 Run `node tests/dashboard.js` on a workstation with Node.js 22.
-The tests simulate valid readings, missing values, zero RPM, an active
+The tests cover immediate and deferred polling, overlapping requests,
+valid readings, missing values, zero RPM, an active
 alarm, a failed request and recovery. They also check the read-only ACL.
 
 On the router, compare the RPC output with the sensor files.

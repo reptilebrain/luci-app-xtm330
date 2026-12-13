@@ -19,19 +19,31 @@ const E = (tag, attrs, children) => new Element(tag, attrs, children);
 const src = fs.readFileSync('htdocs/luci-static/resources/view/status/xtm330.js', 'utf8');
 const ok = { available: true, temp5: 45000, temp6: 46000, rpm: 1844, pwm: 84,
     alarm: 0, map5: 1, map6: 1 };
-let response = ok, refresh;
+let response = ok, refresh, calls = 0, immediate = true;
 const rpc = { declare(spec) {
     assert.equal(spec.object, 'luci.xtm330');
     assert.equal(spec.method, 'status');
-    return async () => { if (!response) throw Error('offline'); return response; };
+    return async () => { calls++; if (!response) throw Error('offline'); return response; };
 } };
-const poll = { add(fn, interval) { assert.equal(interval, 5); refresh = fn; } };
+const poll = { add(fn, interval) { assert.equal(interval, 5); refresh = fn; if (immediate) fn(); } };
 const app = Function('view','rpc','poll','L','E','_','document',src)(
     { extend: v => v }, rpc, poll, { resource: p => p }, E, x => x,
     { createElementNS: (_, tag) => E(tag) });
 
 async function test() {
+    // LuCI can invoke the poll callback during registration.
     const page = await app.render();
+    assert.equal(calls, 1);
+    const first = refresh();
+    assert.equal(refresh(), first);
+    await first;
+    assert.equal(calls, 2);
+    immediate = false;
+    const originalRefresh = refresh;
+    const deferred = await app.render();
+    refresh = originalRefresh;
+    assert.match(deferred.textContent, /1844 RPM/);
+    assert.equal(calls, 3);
     assert.match(page.textContent, /45 °C.*46 °C.*1844 RPM.*33 %/);
     assert.match(page.textContent, /84 \/ 255.*temp5, temp6/);
     response = { ...ok, temp5: null, pwm: 0 };

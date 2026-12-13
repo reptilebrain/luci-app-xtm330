@@ -94,7 +94,7 @@ return view.extend({
             ]),
             E('p', {}, _('PWM is the control signal as a percentage of 255. RPM is the measured fan speed.'))
         ]);
-        let history = [], busy = false;
+        let history = [], pending = null;
 
         function update(data) {
             const now = Date.now();
@@ -119,10 +119,14 @@ return view.extend({
             if (message.textContent !== warning) message.textContent = warning;
         }
 
+        // poll.add() may call refresh immediately. Share the request with render().
         function refresh() {
-            if (busy) return;
-            busy = true;
-            return status().then(update, () => update(null)).finally(() => { busy = false; });
+            if (!pending) {
+                pending = Promise.resolve().then(() => status())
+                    .then(update, () => update(null))
+                    .finally(() => { pending = null; });
+            }
+            return pending;
         }
         poll.add(refresh, 5);
         return refresh().then(() => root);
