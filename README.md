@@ -48,8 +48,20 @@ seconds. The daemon owns the serial port and continues working without LuCI.
 
 The four silver buttons below the LCD follow the hardware order (up, down, left, right).
 The top indicator reflects LCD service connectivity. The middle Arm/Disarm
-indicator shows the last acknowledged LED command. The disk indicator stays
-gray because hardware LED telemetry is unavailable.
+indicator shows the last acknowledged LED command.
+
+The Disk indicator pulses green for 350 ms when the sum of the per-CPU
+fsl-lbc interrupt counters in /proc/interrupts increases between one-second
+samples. Hover over the indicator to check availability. The first sample,
+missing data and counter resets establish a new baseline without a pulse.
+The panel status RPC exposes only the aggregate as flash_irq.
+
+This estimates local bus activity. Both NAND and NOR share the bus.
+The physical disk LED is not readable through /sys/class/leds on the
+tested unit. Cached reads may produce no interrupts. Several operations
+can produce a single pulse. The counter cannot distinguish reads from writes.
+On the XTM 330, reading 16 NAND pages from the read-only kernel partition
+increased the RPC counter by 16, with stable samples before and after.
 
 The arrows operate the physical menu. Right and down advance, left and up
 go back. Backlight toggles the LCD light and respects the service timeout.

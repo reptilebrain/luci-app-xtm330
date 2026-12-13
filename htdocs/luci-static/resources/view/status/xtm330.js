@@ -169,10 +169,28 @@ function frontPanel() {
         return E('div', { 'class':'fp-indicator', title:description, 'aria-label':description },
             [el('span','fp-label',label), lens]);
     }
+    const unavailable = _('Flash activity unavailable');
+    const diskIndicator = indicator(_('Disk'), disk, unavailable);
+    let lastCount = null, pulseTimer;
+    function updateDisk(count) {
+        const valid = Number.isSafeInteger(count) && count >= 0;
+        const description = valid ? _('Flash bus activity sampled every second (estimated)') : unavailable;
+        diskIndicator.setAttribute('title', description);
+        diskIndicator.setAttribute('aria-label', description);
+        if (!valid || lastCount === null || count < lastCount) {
+            clearTimeout(pulseTimer);
+            disk.setAttribute('data-led', '0');
+        } else if (count > lastCount) {
+            clearTimeout(pulseTimer);
+            disk.setAttribute('data-led', '1');
+            pulseTimer = setTimeout(() => disk.setAttribute('data-led', '0'), 350);
+        }
+        lastCount = valid ? count : null;
+    }
     const indicators = el('div','fp-indicators',[
         indicator('⏻', power, _('Power inferred from panel connectivity')),
         indicator('Arm/\nDisarm', lamp, _('Arm/Disarm LED (last confirmed command)')),
-        indicator(_('Disk'), disk, _('Disk LED status unavailable'))
+        diskIndicator
     ]);
     const keys = [
         ['up',1,'▲',_('Up')], ['down',2,'▼',_('Down')],
@@ -231,7 +249,10 @@ function frontPanel() {
         const id = ++generation;
         let result;
         try { result = await readPanel(); } catch (err) { result = null; }
-        if (id === generation) paint(result);
+        if (id === generation) {
+            updateDisk(result?.flash_irq);
+            paint(result);
+        }
     }
     checkPanelAccess('ubus',panelObject,'control').then(allowed => {
         writable = allowed === true || allowed === 1;

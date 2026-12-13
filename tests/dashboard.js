@@ -77,6 +77,21 @@ async function test() {
     panel = { ...panel, key:4, remote:0 };
     await panelRefresh();
     assert.match(deferred.textContent, /Physical key/);
+    const disk = findPanel(deferred,'indicators').children[2].children[1];
+    async function sample(count, expected) {
+        panel.flash_irq = count;
+        await panelRefresh();
+        assert.equal(disk.attrs['data-led'], expected);
+    }
+    await sample(100, '0');
+    await sample(100, '0');
+    await sample(108, '1');
+    await new Promise(resolve => setTimeout(resolve, 400));
+    assert.equal(disk.attrs['data-led'], '0');
+    await sample(0, '0');
+    await sample(1, '1');
+    await sample(null, '0');
+    await sample(150, '0');
     panel.online = false;
     await panelRefresh();
     assert.equal(right.disabled, true);
