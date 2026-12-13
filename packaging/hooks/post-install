@@ -6,4 +6,4 @@ rm -f /tmp/luci-indexcache.*
 /etc/init.d/rpcd reload
 service=/etc/init.d/xtm330-history
 "$service" enable
-"$service" restart
+"$service" start
