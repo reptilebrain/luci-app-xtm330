@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory() as work:
     events = root / "events"
     for script in (service, root / "etc/init.d/rpcd"):
         script.write_text('#!/bin/sh\necho "$1" >> events\n'
-                          'if [ "$1" = enabled ]; then test -f enabled; fi\n')
+                          'if [ "$1" = enabled ]; then test -f enabled; elif [ "$1" = start ] && [ -f fail-start ]; then exit 7; fi\n')
         script.chmod(0o755)
     model = root / "tmp/sysinfo/model"
     model.write_text("WatchGuard XTM 330 (NC5AE7)\n")
@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory() as work:
         subprocess.run(["sh", "-c", text], cwd=work, check=True)
         return events.read_text().splitlines()
 
-    assert run("post-install") == ["reload", "enable", "restart"]
+    assert run("post-install") == ["reload", "enable", "start"]
 
     (root / "enabled").touch()
     assert run("post-upgrade") == ["reload", "enabled", "restart"]
@@ -41,5 +41,15 @@ with tempfile.TemporaryDirectory() as work:
     assert run("post-upgrade") == ["reload", "enabled"]
     assert run("pre-deinstall") == ["stop", "disable"]
     assert run("post-deinstall") == ["reload"]
+    # Reinstallation must start directly and propagate a failed start.
+    (root / "fail-start").touch()
+    try:
+        run("post-install")
+    except subprocess.CalledProcessError as error:
+        assert error.returncode == 7
+    else:
+        raise AssertionError("post-install masked a service start failure")
+    (root / "fail-start").unlink()
+    assert run("post-install") == ["reload", "enable", "start"]
 
 print("Package ownership and simulated lifecycle passed")

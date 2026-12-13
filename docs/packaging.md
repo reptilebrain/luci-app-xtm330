@@ -146,8 +146,9 @@ a backup off-device before removal.
 
 Check the planned transaction with `apk del --simulate luci-app-xtm330` first.
 Back up user data and stop if the transaction includes unrelated packages.
-After reinstalling, check that the service is running even if restart
-reports a missing service during its initial stop step.
+Check service status after reinstalling. In [candidate 0.8.0-r4](test-report.md#direct-start-on-reinstallation),
+the install hook enables and starts the service directly. The upgrade
+hook still restarts enabled services and leaves disabled services alone.
 
 ```sh
 apk del luci-app-xtm330
