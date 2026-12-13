@@ -26,11 +26,15 @@ Cooling readings need the W83793 driver. Neither companion service is required f
 
 ## Quick installation
 
+**[Download OpenWrt APK (0.8.0-r2)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r2/luci-app-xtm330-0.8.0-r2.apk)** · [SHA256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r2/luci-app-xtm330-0.8.0-r2.apk.sha256) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r2)
+
+Unsigned package for supervised testing on OpenWrt 25.12.5. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
+
+### Manual installation
+
 1. For a fresh manual install, check the [requirements and destination files](docs/installation.md).
 2. From a clean checkout, [copy the two file trees over SSH](docs/installation.md#manual-installation), reload rpcd and enable the history service.
 3. Sign back in and open **Status → XTM330**. Use **System** for the optional editors.
-
-[OpenWrt APK build and migration notes](docs/packaging.md) cover the separate packaging work and its test limits.
 
 ## Documentation
 

@@ -23,6 +23,20 @@ was simulated on the router. A clean installation, in-place APK upgrade,
 actual removal, reinstall, signed feed and firmware upgrade have not been
 verified on hardware. The installation and removal examples below are for supervised testing only. Use the [manual installation guide](installation.md) for a fresh setup.
 
+## Download and verify
+
+**[Download OpenWrt APK (0.8.0-r2)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r2/luci-app-xtm330-0.8.0-r2.apk)** · [SHA256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r2/luci-app-xtm330-0.8.0-r2.apk.sha256) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r2)
+
+Save both files from this release in the same directory. On a Linux workstation, run the following command and check for `OK` before transferring either file.
+
+```sh
+sha256sum -c luci-app-xtm330-0.8.0-r2.apk.sha256
+```
+
+Stop if verification fails. The release is unsigned. A matching checksum detects corruption but cannot authenticate the publisher. Review the source independently. Other builds of the same version can differ, so always use the matching checksum.
+
+The [hardware test](#verification-status) covered migration on one device. For an existing manual installation, [review the migration precautions](#existing-manual-installations) before making changes. For a fresh setup, use the manual guide linked above. Keep the APK and checksum off the router for recovery.
+
 ## Build and verify
 
 Use a clean checkout on x86-64 Linux with Git, curl, GNU coreutils,

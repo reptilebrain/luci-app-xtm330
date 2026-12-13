@@ -1,5 +1,9 @@
 # Install and maintain the LuCI app
 
+**[Download OpenWrt APK (0.8.0-r2)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r2/luci-app-xtm330-0.8.0-r2.apk)** · [SHA256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r2/luci-app-xtm330-0.8.0-r2.apk.sha256) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r2)
+
+Unsigned package for supervised testing on OpenWrt 25.12.5. Do not install over manual files. [Check the APK and migration requirements](packaging.md#download-and-verify).
+
 ## Requirements
 
 Tested on one XTM 330 running OpenWrt 25.12.5 with LuCI Bootstrap,
