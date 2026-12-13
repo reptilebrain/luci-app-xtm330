@@ -28,7 +28,7 @@ Cooling readings need the W83793 driver. Neither companion service is required f
 
 **[Latest release](https://github.com/reptilebrain/luci-app-xtm330/releases/latest)** · [Signed APK (0.8.0-r3)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/luci-app-xtm330-0.8.0-r3.apk) · [SHA-256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/luci-app-xtm330-0.8.0-r3.apk.sha256) · [Public key](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r3)
 
-Verify the HardHQ public key and signature first. [Signed upgrade from 0.8.0-r2 to 0.8.0-r3](docs/test-report.md#signed-apk-upgrade-on-2026-12-13) verified on one XTM 330. Clean installation remains untested. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
+Verify the HardHQ public key and signature first. [Signed upgrade from 0.8.0-r2 to 0.8.0-r3](docs/test-report.md#signed-apk-upgrade-on-2026-12-13) and [subsequent reboot](docs/test-report.md#signed-package-reboot-on-2026-12-13) verified on one XTM 330. Clean installation remains untested. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
 
 ### Manual alternative
 

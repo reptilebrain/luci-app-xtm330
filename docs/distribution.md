@@ -48,9 +48,9 @@ On 13 December 2026 the three original release downloads matched the migration b
 | Scenario | Evidence | Still required on supervised hardware |
 | --- | --- | --- |
 | Clean installation | Each APK installed alone in the isolated database. | Install each on a clean image with real dependencies. Check ownership, permissions and first start. |
-| Boot | Services were enabled after migration. Earlier reboots with unsigned packages restored history, LCD and fan control. | Check the signed set after reboot and test disabled services separately. |
+| Boot | Services were enabled after migration. Earlier reboots with unsigned packages restored history, LCD and fan control. A [separate reboot with all three signed packages](test-report.md#signed-package-reboot-on-2026-12-13) confirmed automatic startup. | Test disabled services separately. |
 | Upgrade | Fan 0.1.0-r1 to 0.5.1-r1 passed in isolation. Enabled and disabled hooks passed with stubs. The [combined signed upgrade](#signed-upgrade) passed on hardware. | Test individual signed upgrades and disabled services. |
-| Persistence | Migration retained LCD settings and the fan curve. Sentinel files survived isolated transactions. All 17 settings files survived the signed upgrade. | Check removal, reinstall and boot with signed packages. History in /tmp is transient. |
+| Persistence | Migration retained LCD settings and the fan curve. Sentinel files survived isolated transactions. All 17 settings files survived the signed upgrade and subsequent reboot. The 26 package files, both APK public keys and startup links also matched after reboot. | Check removal and reinstallation. History in /tmp is transient. |
 | Removal and reinstall | Removal simulated on the router. Each package removed and reinstalled in isolation while the other two stayed installed. | Check file ownership, service cleanup, restored settings and optional controls after reinstall. |
 | Independence | No sibling dependency. Host database tests covered standalone and combined installs. | Exercise all subsets, including LuCI alone. Check detection, missing controls and continued operation of remaining services. |
 | Failed transaction | Recovery procedure only. | On a spare device, test missing dependencies and failed hooks, then verify recovery and cooling before any reboot. |
