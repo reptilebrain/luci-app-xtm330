@@ -84,4 +84,23 @@ On the test unit the first four points from 30 through 50 °C all used
 
 See the [APK migration results](packaging.md#verification-status) for the later package trial.
 
+## Signed APK upgrade on 2026-12-13
+
+One WatchGuard XTM 330 (NC5AE7) running OpenWrt 25.12.5 and APK 3.0.5
+upgraded `luci-app-xtm330` from **0.8.0-r2** to **0.8.0-r3** in a
+[combined three-package transaction](distribution.md#signed-upgrade).
+The router rejected all three signatures before the verified HardHQ
+public key was added to `/etc/apk/keys/`. Its default trust store then
+accepted all three. The operator simulated the offline upgrade first.
+No trust bypass or force options were used.
+
+The history service was running and the RPC feed returned new samples.
+LuCI detected both companion services. All seven ports kept their link
+states and speeds. The web server returned the login form and all four
+JavaScript views matched the installed files. This check did not include
+an authenticated browser session or edits through the UI.
+
+There was no reboot during this upgrade. Clean installation, removal
+and reinstallation of the signed package remain unverified on hardware.
+
 [Back to the documentation index](../README.md#documentation)

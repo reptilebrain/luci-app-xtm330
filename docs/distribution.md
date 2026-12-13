@@ -14,6 +14,33 @@ These versions were migrated **together** from manual files with prerequisites a
 
 Versions are independent. The suffix `-rN` denotes a packaging revision. Fan **0.5.1-r1** adopts the controller guide's live-update version. The old package already included this behavior. The script has no independent version constant. The new build matched the old packaged file hashes, permissions, dependencies and service hooks in the SDK comparison. Only the old combination above has migration evidence on hardware. No upgrade is needed solely to obtain the live-update behavior.
 
+## Signed upgrade
+
+On 13 December 2026 the same device upgraded all three local APKs together.
+The starting fan package was the locally built 0.5.2-r1 candidate.
+
+| Component | Before | Signed release | Hardware report |
+| --- | --- | --- | --- |
+| LuCI | 0.8.0-r2 | [0.8.0-r3](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r3) | [History, ports and views](test-report.md#signed-apk-upgrade-on-2026-12-13) |
+| LCD | 0.8.0-r1 | [0.8.0-r2](https://github.com/reptilebrain/xtm330-lcd/releases/tag/v0.8.0-r2) | [Daemon and panel RPC](https://github.com/reptilebrain/xtm330-lcd/blob/main/docs/test-report.md#signed-apk-upgrade-on-2026-12-13) |
+| Fan 1 | 0.5.2-r1 | [0.5.2-r2](https://github.com/reptilebrain/xtm330-fan-control/releases/tag/v0.5.2-r2) | [Temperatures, fan speed and curves](https://github.com/reptilebrain/xtm330-fan-control/blob/main/docs/test-report.md#signed-apk-upgrade-on-2026-12-13) |
+
+The operator verified an off-device backup, the release checksums and the
+[public PEM fingerprint](packaging.md#download-and-verify). Before enrollment,
+`apk verify` reported all three signatures as untrusted. After adding
+`hardhq-xtm330-2026.pem` to `/etc/apk/keys/`, all three passed with default
+trust settings. The OpenWrt key was unchanged. This persistent enrollment
+also affects future APK transactions. The isolated key directory in the
+installation guide limits trust to the individual commands.
+
+The operator simulated the local transaction and then ran
+`apk --no-network add` with the same three files. APK warned about missing
+cached repository indexes. All dependencies were present. All three upgrade
+hooks completed without force options or a trust bypass. No other packages
+changed. The 17 configuration files and 26 package files matched their
+pre-upgrade hashes. Boot links were unchanged. The boot ID stayed the same.
+This test did not use a package feed.
+
 ## Lifecycle evidence and remaining tests
 
 On 13 December 2026 the three original release downloads matched the migration backups and passed checksum and SDK archive verification. The host trial used a temporary powerpc_8548 APK database, dependency stubs, no network and disabled service scripts. Separate hook tests used mock services. Neither test runs the PowerPC daemon on a router.
@@ -21,9 +48,9 @@ On 13 December 2026 the three original release downloads matched the migration b
 | Scenario | Evidence | Still required on supervised hardware |
 | --- | --- | --- |
 | Clean installation | Each APK installed alone in the isolated database. | Install each on a clean image with real dependencies. Check ownership, permissions and first start. |
-| Boot | All services enabled after migration. | With approval, boot once with services enabled and again with selected services disabled. Confirm history sampling, LCD state and fan mappings and RPM. |
-| Upgrade | Fan 0.1.0-r1 to 0.5.1-r1 passed in isolation. Upgrade hooks tested enabled and disabled with stubs. | Upgrade each package separately. Check settings, enable flags and current behavior with real services. |
-| Persistence | Migration retained the LCD settings and fan curve. Sentinel files survived isolated transactions. | Compare actual configuration and menu before and after upgrade, removal, reinstall and boot. History in /tmp is transient. |
+| Boot | Services were enabled after migration. Earlier reboots with unsigned packages restored history, LCD and fan control. | Check the signed set after reboot and test disabled services separately. |
+| Upgrade | Fan 0.1.0-r1 to 0.5.1-r1 passed in isolation. Enabled and disabled hooks passed with stubs. The [combined signed upgrade](#signed-upgrade) passed on hardware. | Test individual signed upgrades and disabled services. |
+| Persistence | Migration retained LCD settings and the fan curve. Sentinel files survived isolated transactions. All 17 settings files survived the signed upgrade. | Check removal, reinstall and boot with signed packages. History in /tmp is transient. |
 | Removal and reinstall | Removal simulated on the router. Each package removed and reinstalled in isolation while the other two stayed installed. | Check file ownership, service cleanup, restored settings and optional controls after reinstall. |
 | Independence | No sibling dependency. Host database tests covered standalone and combined installs. | Exercise all subsets, including LuCI alone. Check detection, missing controls and continued operation of remaining services. |
 | Failed transaction | Recovery procedure only. | On a spare device, test missing dependencies and failed hooks, then verify recovery and cooling before any reboot. |
