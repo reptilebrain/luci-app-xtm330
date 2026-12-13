@@ -230,6 +230,12 @@ function networkPorts() {
 
 function frontPanel() {
     const network = networkPorts();
+    const ethernet = el('div','fp-ethernet',[
+        el('div','fp-brand',[E('strong',{},'WatchGuard'),E('span',{},'XTM 330')]),network.bank]);
+    const face = el('div','fp-face fp-port-face',[ethernet]);
+    const status = el('small','fp-footer');
+    const node = el('section','fp',[face, network.details, status]);
+    let installed = null;
     const screen = el('div','fp-screen');
     const lamp = el('span','fp-lamp');
     const info = el('span','fp-info');
@@ -313,7 +319,7 @@ function frontPanel() {
         keys.forEach(([,code],i) => arrows[i].setAttribute('data-active',String(state.key === code)));
     }
     async function send(action) {
-        if (busy || !writable || !state.online) return;
+        if (!installed || busy || !writable || !state.online) return;
         busy = true;
         generation++;
         paint(state);
@@ -325,7 +331,7 @@ function frontPanel() {
         if (!result?.online) hint.textContent = _('Command failed. Check access and the LCD service.');
     }
     async function refreshPanel() {
-        if (busy) return;
+        if (!installed || busy) return;
         const id = ++generation;
         let result;
         try { result = await readPanel(); } catch (err) { result = null; }
@@ -334,21 +340,41 @@ function frontPanel() {
             paint(result);
         }
     }
-    checkPanelAccess('ubus',panelObject,'control').then(allowed => {
-        writable = allowed === true || allowed === 1;
-        paint(state);
-    }, () => paint(state));
-    poll.add(refreshPanel, 1);
-    refreshPanel();
-    return el('section','fp',[
-        el('div','fp-face fp-port-face',[
-            el('div','fp-ethernet',[
-            el('div','fp-brand',[E('strong',{},'WatchGuard'),E('span',{},'XTM 330')]),network.bank]),
-            el('div','fp-window',[indicators, screen, pad])
-        ]),
-        network.details,
-        el('div','fp-footer',[el('div','fp-status',[info,hint]),controls])
-    ]);
+    const display = el('div','fp-window',[indicators, screen, pad]);
+    const footer = el('div','fp-footer',[el('div','fp-status',[info,hint]),controls]);
+    function updateComponents(c) {
+        const labels = [];
+        if (c) {
+            labels.push(_('LCD')+' · '+(!c.lcd ? _('Not installed') :
+                c.settings ? _('Installed') : _('Settings unavailable')));
+            labels.push(_('Fan control')+' · '+(c.fan ? _('Installed') : _('Not installed')));
+        }
+        status.textContent = labels.join('  •  ');
+        // Older RPC backends do not report components. Keep the existing panel.
+        const enabled = c ? !!c.lcd : true;
+        if (enabled === installed) return;
+        const wasInstalled = installed;
+        installed = enabled;
+        generation++;
+        writable = false;
+        paint(null);
+        if (!enabled) {
+            if (wasInstalled) poll.remove(refreshPanel);
+            updateDisk(null);
+            face.replaceChildren(ethernet);
+            node.replaceChildren(face, network.details, status);
+            return;
+        }
+        face.replaceChildren(ethernet, display);
+        node.replaceChildren(face, network.details, footer, status);
+        checkPanelAccess('ubus',panelObject,'control').then(allowed => {
+            writable = allowed === true || allowed === 1;
+            paint(state);
+        }, () => paint(state));
+        poll.add(refreshPanel, 1);
+        refreshPanel();
+    }
+    return { node, updateComponents };
 }
 
 return view.extend({
@@ -373,10 +399,11 @@ return view.extend({
             return btn;
         });
         const panel = (title,nodes) => el('section','xt-panel',[el('h3','xt-title',title),...nodes]);
+        const front = frontPanel();
         const root = el('div','xtm330',[
             E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=060'}),
             el('div','xt-head',[E('h2',{},_('WatchGuard XTM 330')),timeLabel]),
-            frontPanel(),
+            front.node,
             el('div','xt-head xt-controls',[el('div','xt-buttons',buttons),historyLabel]),
             note,
             el('div','xt-grid',[
@@ -412,6 +439,7 @@ return view.extend({
         }
 
         function update(result) {
+            if (result?.available != null) front.updateComponents(result.components);
             const d = result?.available ? result : {};
             data = d;
             now = d.at || Math.floor(Date.now()/1000);

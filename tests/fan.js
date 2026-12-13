@@ -38,6 +38,11 @@ async function test(){
     for(const n of [80,85,256,88]){edit(1,n);assert.ok(review.disabled);}
     edit(1,84); edit(8,55); assert.ok(review.disabled);
     edit(8,54); edit(7,88); assert.equal(review.disabled,false);
+    sample.components={fan:false};
+    await refresh();
+    assert.ok(review.disabled);
+    assert.equal(app.render([sample,true]).tag,'p');
+    sample.components.fan=true;
     sample.alarm=1; await refresh(); assert.ok(review.disabled);
     sample.alarm=0; await refresh();
     assert.equal(writes,0);

@@ -38,6 +38,7 @@ function current(d) {
 }
 
 function health(d) {
+    if (d?.components?.fan === false) return _('Fan control is not installed.');
     if (!d?.available) return _('Live readings unavailable.');
     if (d.alarm !== 0 || !Number.isFinite(d.rpm) || d.rpm <= 0)
         return _('Check Fan 1 speed and alarm before applying.');
@@ -65,6 +66,7 @@ return view.extend({
             permission('ubus','luci.xtm330.fan','apply').catch(() => false)]);
     },
     render([data,allowed]) {
+        if (data?.components?.fan === false) return E('p',{},health(data));
         let saved = current(data);
         if (!saved) return E('p',{},_('Cannot edit this configuration. Check PWM1 mappings and both sensor curves on the XTM 330 status page.'));
         let draft = clone(saved), busy = false, drag = null, selected = 4, seq = 0;
