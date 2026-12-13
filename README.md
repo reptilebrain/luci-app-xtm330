@@ -1,6 +1,6 @@
 # luci-app-xtm330
 
-Version 0.3.0 adds a virtual front panel above the cooling dashboard under **Status → XTM330**
+Version 0.4.0 adds **System → XTM 330 LCD** alongside **Status → XTM330**
 on the WatchGuard XTM 330 (NC5AE7). Cooling data refreshes every five seconds.
 Select **5 min**, **15 min**, **1 h** or **24 h**. Hover, tap or focus a
 chart and use the arrow keys to inspect readings. Home and End select
@@ -38,6 +38,34 @@ Minima and maxima refer to valid readings
 in the current window. Missing measurements appear as unavailable.
 The page reports connection failures and retries automatically.
 The app cannot change fan curves or PWM settings.
+
+## LCD settings
+
+Upgrade the xtm330-lcd binary and init script together before using
+**System → XTM 330 LCD**. Preserve /etc/config/xtm330-lcd on upgrades.
+The menu requires this file and the luci-app-xtm330-settings ACL, which
+grants UCI access to the display configuration only. Dashboard and panel
+control permissions remain separate.
+
+The preview uses sample values and local keys. Try a page order or wait
+for the simulated backlight timeout. Choose Skip to hide a slot. Keep
+one to four distinct pages. Set rotation to zero for manual navigation.
+Always on and Always off lock the live backlight control. Automatic uses
+the timeout timer, with zero keeping the light on until manually turned off.
+
+The optional automatic Arm/Disarm mode follows the Fan 1 hardware alarm
+every two seconds. Green means clear, red means active and off means the
+reading is missing or invalid. The preview assumes a clear alarm.
+Fast (25) and Slow (100) use hardware values with unknown time units.
+Browser animations approximate the rate and respect reduced motion.
+
+Save & Apply writes the configuration and triggers a service reload.
+The first enabled page appears at startup. Existing green_led settings
+remain effective until led_mode is explicitly set.
+
+Run `node tests/settings.js` to test form behavior with simulated LuCI
+objects. On the device compare `uci show xtm330-lcd` with the form and
+`xtm330-lcd --panel status` with the display after applying changes.
 
 ## Virtual front panel
 
@@ -84,7 +112,7 @@ fan or LCD services.
 
 ## Manual installation
 
-For a first installation, check that the nine destination files are free.
+For a first installation, check that the eleven destination files are free.
 From this directory on a Linux workstation, replace ROUTER with the SSH
 destination for the appliance. The two archives contain only the app files.
 
@@ -152,6 +180,8 @@ the following files and reload rpcd.
 - `/usr/share/rpcd/ucode/xtm330`
 - `/usr/share/rpcd/ucode/xtm330-panel`
 - `/usr/share/rpcd/acl.d/luci-app-xtm330-panel.json`
+- `/usr/share/rpcd/acl.d/luci-app-xtm330-settings.json`
+- `/www/luci-static/resources/view/system/xtm330.js`
 - `/www/luci-static/resources/view/status/xtm330.js`
 - `/www/luci-static/resources/xtm330/dashboard.css`
 

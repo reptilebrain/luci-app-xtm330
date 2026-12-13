@@ -93,3 +93,9 @@
     .xtm330 .fp-pad button { height:40px; }
     .xtm330 .fp-tools span { width:100%; margin:0; }
 }
+
+@keyframes xtm330-led { 50% { opacity:.28; box-shadow:none; } }
+@media (prefers-reduced-motion:no-preference) {
+    .xtm330 .fp-lamp:not([data-led="0"])[data-blink="25"] { animation:xtm330-led .6s infinite; }
+    .xtm330 .fp-lamp:not([data-led="0"])[data-blink="100"] { animation:xtm330-led 2.4s infinite; }
+}

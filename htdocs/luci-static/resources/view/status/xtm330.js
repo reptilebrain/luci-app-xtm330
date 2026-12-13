@@ -221,6 +221,7 @@ function frontPanel() {
         screen.setAttribute('data-lit', state.light ? 'yes' : 'no');
         power.setAttribute('data-led',live ? '1' : '0');
         lamp.setAttribute('data-led', String(state.led || 0));
+        lamp.setAttribute('data-blink', String(state.blink || 0));
         const page = [_('Home'),_('Cooling'),_('Network'),_('System')][state.page];
         info.textContent = live ? [page, state.key ? (state.remote ? _('LuCI key') : _('Physical key')) : '',
             state.testing ? _('LED test') : ''].filter(Boolean).join(' · ') : _('Offline');
@@ -229,6 +230,10 @@ function frontPanel() {
         light.textContent = state.light ? _('Backlight on') : _('Backlight off');
         light.setAttribute('aria-pressed',String(!!state.light));
         buttons.forEach(b => { b.disabled = busy || !live || !writable; });
+        if (state.mode) {
+            light.disabled = true;
+            light.textContent = state.mode === 1 ? _('Always on') : _('Always off');
+        }
         buttons[buttons.length-1].disabled ||= !state.testing;
         keys.forEach(([,code],i) => arrows[i].setAttribute('data-active',String(state.key === code)));
     }
@@ -292,7 +297,7 @@ return view.extend({
         });
         const panel = (title,nodes) => el('section','xt-panel',[el('h3','xt-title',title),...nodes]);
         const root = el('div','xtm330',[
-            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=032'}),
+            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=040'}),
             el('div','xt-head',[E('h2',{},_('WatchGuard XTM 330')),timeLabel]),
             frontPanel(),
             el('div','xt-head xt-controls',[el('div','xt-buttons',buttons),historyLabel]),

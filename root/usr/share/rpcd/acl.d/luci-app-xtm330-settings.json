@@ -1,0 +1,7 @@
+{
+    "luci-app-xtm330-settings": {
+        "description": "Configure the XTM 330 display service",
+        "read": { "uci": [ "xtm330-lcd" ] },
+        "write": { "uci": [ "xtm330-lcd" ] }
+    }
+}

@@ -4,5 +4,11 @@
         "order": 15,
         "action": { "type": "view", "path": "status/xtm330" },
         "depends": { "acl": [ "luci-app-xtm330" ] }
+    },
+    "admin/system/xtm330": {
+        "title": "XTM 330 LCD",
+        "order": 55,
+        "action": { "type": "view", "path": "system/xtm330" },
+        "depends": { "acl": [ "luci-app-xtm330-settings" ], "fs": { "/etc/config/xtm330-lcd": "file" } }
     }
 }
