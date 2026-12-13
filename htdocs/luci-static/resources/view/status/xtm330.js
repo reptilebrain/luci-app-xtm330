@@ -182,7 +182,7 @@ function frontPanel() {
             disk.setAttribute('data-led', '0');
         } else if (count > lastCount) {
             clearTimeout(pulseTimer);
-            disk.setAttribute('data-led', '1');
+            disk.setAttribute('data-led', 'yellow');
             pulseTimer = setTimeout(() => disk.setAttribute('data-led', '0'), 350);
         }
         lastCount = valid ? count : null;
@@ -292,7 +292,7 @@ return view.extend({
         });
         const panel = (title,nodes) => el('section','xt-panel',[el('h3','xt-title',title),...nodes]);
         const root = el('div','xtm330',[
-            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=031'}),
+            E('link',{rel:'stylesheet',href:L.resource('xtm330/dashboard.css')+'?v=032'}),
             el('div','xt-head',[E('h2',{},_('WatchGuard XTM 330')),timeLabel]),
             frontPanel(),
             el('div','xt-head xt-controls',[el('div','xt-buttons',buttons),historyLabel]),

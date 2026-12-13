@@ -85,11 +85,18 @@ async function test() {
     }
     await sample(100, '0');
     await sample(100, '0');
-    await sample(108, '1');
+    const [power, arm] = findPanel(deferred,'indicators').children.map(row => row.children[1]);
+    panel.led = 1;
+    await sample(108, 'yellow');
+    assert.equal(power.attrs['data-led'], '1');
+    assert.equal(arm.attrs['data-led'], '1');
     await new Promise(resolve => setTimeout(resolve, 400));
     assert.equal(disk.attrs['data-led'], '0');
     await sample(0, '0');
-    await sample(1, '1');
+    panel.led = 2;
+    await sample(1, 'yellow');
+    assert.equal(arm.attrs['data-led'], '2');
+    panel.led = 0;
     await sample(null, '0');
     await sample(150, '0');
     panel.online = false;

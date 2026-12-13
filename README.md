@@ -50,7 +50,7 @@ The four silver buttons below the LCD follow the hardware order (up, down, left,
 The top indicator reflects LCD service connectivity. The middle Arm/Disarm
 indicator shows the last acknowledged LED command.
 
-The Disk indicator pulses green for 350 ms when the sum of the per-CPU
+The Disk indicator pulses yellow for 350 ms when the sum of the per-CPU
 fsl-lbc interrupt counters in /proc/interrupts increases between one-second
 samples. Hover over the indicator to check availability. The first sample,
 missing data and counter resets establish a new baseline without a pulse.

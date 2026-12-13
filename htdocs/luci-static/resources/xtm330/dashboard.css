@@ -63,6 +63,7 @@
 .xtm330 .fp-indicator .fp-lamp { background:radial-gradient(circle at 35% 30%,#fff,#a9a197 45%,#65574c); box-shadow:0 0 0 2px #721017; }
 .xtm330 .fp-lamp { width:10px; height:10px; background:#42181a; border-radius:50%; box-shadow:0 0 0 3px #241e20,0 2px 2px 3px #fff3; }
 .xtm330 .fp-lamp[data-led="1"] { background:#90ff54; box-shadow:0 0 0 3px #222,0 0 14px 4px #acff55; }
+.xtm330 .fp-lamp[data-led="yellow"] { background:#ffeb36; box-shadow:0 0 0 3px #222,0 0 14px 4px #ffda24; }
 .xtm330 .fp-lamp[data-led="2"] { background:#ff5244; box-shadow:0 0 0 3px #222,0 0 14px 4px #ff8877; }
 .xtm330 .fp-screen {
     width:20ch; box-sizing:content-box; white-space:pre; font: bold 22px/1.35 'Courier New',monospace;
