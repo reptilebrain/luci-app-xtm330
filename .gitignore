@@ -1,2 +1,7 @@
 
 /dist/
+
+# Local signing material must stay outside the checkout.
+*.key
+*.pem
+!packaging/hardhq-xtm330-2026.pem

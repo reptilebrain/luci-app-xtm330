@@ -1,8 +1,8 @@
 # Install and maintain the LuCI app
 
-**[Latest release](https://github.com/reptilebrain/luci-app-xtm330/releases/latest)** · [OpenWrt APK (0.8.0-r2)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r2/luci-app-xtm330-0.8.0-r2.apk) · [SHA-256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r2/luci-app-xtm330-0.8.0-r2.apk.sha256) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r2)
+**[Latest release](https://github.com/reptilebrain/luci-app-xtm330/releases/latest)** · [Signed APK (0.8.0-r3)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/luci-app-xtm330-0.8.0-r3.apk) · [SHA-256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/luci-app-xtm330-0.8.0-r3.apk.sha256) · [Public key](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r3/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r3)
 
-Unsigned package for supervised testing on OpenWrt 25.12.5. Fresh APK installation and upgrades remain unverified on hardware. Do not install over manual files. [Verify the APK](packaging.md#download-and-verify) and read the [migration precautions](packaging.md#existing-manual-installations) before the [installation trial](packaging.md#clean-device-trial-unverified). The manual steps below are an alternative.
+Verify the HardHQ public key and signature first. This signed revision has not been installed on hardware. Do not install over manual files. [Verify the APK](packaging.md#download-and-verify) and read the [migration precautions](packaging.md#existing-manual-installations) before the [installation trial](packaging.md#clean-device-trial-unverified). The manual steps below are an alternative.
 
 ## Requirements
 
