@@ -28,7 +28,9 @@ Cooling readings need the W83793 driver. Neither companion service is required f
 
 **[Latest release](https://github.com/reptilebrain/luci-app-xtm330/releases/latest)** · [Signed APK (0.8.0-r4)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/luci-app-xtm330-0.8.0-r4.apk) · [SHA-256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/luci-app-xtm330-0.8.0-r4.apk.sha256) · [Public key](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r4)
 
-Verify the HardHQ public key and signature first. [Hardware checks](docs/test-report.md#published-apks-on-2026-12-13) covered 0.8.0-r4 running alone and a reboot with all three published packages installed. The [signed upgrade from 0.8.0-r3 to 0.8.0-r4](docs/test-report.md#individual-signed-upgrade-on-2026-12-13) preserved the autostart setting in both trials. Clean installation remains untested. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
+**Firmware warning.** On this XTM 330, OpenWrt 25.12.6 lost all seven Ethernet ports. [Boot tests and recovery to 25.12.5](docs/test-report.md#boot-and-recovery-on-2026-12-14).
+
+Verify the HardHQ public key and signature first. [Hardware checks](docs/test-report.md#published-apks-on-2026-12-13) covered 0.8.0-r4 running alone and a reboot with all three published packages installed. The [signed upgrade from 0.8.0-r3 to 0.8.0-r4](docs/test-report.md#individual-signed-upgrade-on-2026-12-13) preserved the autostart setting in the first two trials. Clean installation remains untested. Do not install over manual files. [Verify the download and review migration steps](docs/packaging.md#download-and-verify).
 
 ### Manual alternative
 
@@ -45,6 +47,7 @@ Verify the HardHQ public key and signature first. [Hardware checks](docs/test-re
 | [Dashboard](docs/dashboard.md) | Read charts, port activity and live panel indicators |
 | [Controls](docs/controls.md) | Configure the LCD, build menus and review a fan curve |
 | [Installation and access](docs/installation.md) | Install, check permissions, troubleshoot or remove manual files |
+| [Serial recovery](docs/serial-recovery.md) | Diagnose missing ports and recover 25.12.5 without Ethernet |
 | [Verification and hardware trials](docs/test-report.md) | Run tests, inspect RPC responses and compare hardware results |
 | [Contributing](CONTRIBUTING.md) | Run local checks and submit changes |
 

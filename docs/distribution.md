@@ -8,7 +8,7 @@ The installed package IDs matched [LuCI 0.8.0-r4](https://github.com/reptilebrai
 and [fan control 0.5.2-r2](https://github.com/reptilebrain/xtm330-fan-control/releases/tag/v0.5.2-r2).
 Together with earlier pair tests, the [single-component checks](test-report.md#published-apks-on-2026-12-13)
 cover all seven nonempty combinations across the tested revisions.
-Only the complete set was rebooted.
+Only the complete set was rebooted on 13 December. The [next five boots](#supervised-boots-on-14-december-2026) tested individual packages and disabled services.
 
 ### Original migration
 
@@ -51,19 +51,38 @@ changed. The 17 configuration files and 26 package files matched their
 pre-upgrade hashes. Boot links were unchanged. The boot ID stayed the same.
 This test did not use a package feed.
 
+## Supervised boots on 14 December 2026
+
+One NC5AE7 running OpenWrt 25.12.5 used the three releases above.
+All five boot IDs changed. After each boot all 17 configuration files
+and both APK keys matched the backup. Fan 1 reported no alarm at sampling.
+
+| Installed XTM packages | Observed service state | PWM1 | Fan 1 RPM |
+| --- | --- | ---: | ---: |
+| All three, LCD and history disabled | Both inactive, SmartFanII active | 84 | 2,903 |
+| Fan control alone | Both automatic mappings active | 84 | 2,884 |
+| LCD alone | Daemon running, socket menu responded | 252 | 11,250 |
+| LuCI alone | History running, samples returned by RPC | 252 | 11,157 |
+| All three, fan autostart disabled | LCD and history running, manual cooling | 252 | 11,157 |
+
+**The last three boots used a temporary independent cooling script.**
+These trials do not establish safe unattended cooling without fan control.
+The readings are snapshots. The [serial recovery guide](serial-recovery.md)
+covers the separate 25.12.6 failure and the return to 25.12.5.
+
 ## Lifecycle evidence and remaining tests
 
 On 13 December 2026 the three original release downloads matched the migration backups and passed checksum and SDK archive verification. The host trial used a temporary powerpc_8548 APK database, dependency stubs, no network and disabled service scripts. Separate hook tests used mock services. Neither test runs the PowerPC daemon on a router.
 
-| Scenario | Evidence | Still required on supervised hardware |
+| Scenario | Evidence | Limits and follow-up |
 | --- | --- | --- |
-| Clean installation | Each APK installed alone in the isolated database. | Install each on a clean image with real dependencies. Check ownership, permissions and first start. |
-| Boot | Services were enabled after migration. Earlier reboots with unsigned packages restored history, LCD and fan control. A [separate reboot with all three signed packages](test-report.md#signed-package-reboot-on-2026-12-13) confirmed automatic startup. | Test single-component boots and disabled services separately. |
-| Upgrade | Fan 0.1.0-r1 to 0.5.1-r1 passed in isolation. Enabled and disabled hooks passed with stubs. The [combined signed upgrade](#signed-upgrade) passed on hardware. [LuCI 0.8.0-r3 to 0.8.0-r4](test-report.md#individual-signed-upgrade-on-2026-12-13) and [LCD 0.8.0-r2 to 0.8.0-r3](https://github.com/reptilebrain/xtm330-lcd/blob/main/docs/test-report.md) each passed separate signed upgrades with the service running and enabled, then stopped and disabled. | Test individual signed fan upgrades in both states and stopped services with autostart enabled. |
-| Persistence | Migration retained LCD settings and the fan curve. Sentinel files survived isolated transactions. All 17 settings files survived the signed upgrade and subsequent reboot. The 26 package files, both APK public keys and startup links also matched after reboot. All these checks passed after each reinstall. | Test persistence across firmware upgrades. History in /tmp is transient. |
-| Removal and reinstall | After isolated host trials and router simulations, each signed APK was removed and reinstalled separately on 2026-12-13 without rebooting. See [LuCI](test-report.md#removal-and-reinstallation-on-2026-12-13), [LCD](https://github.com/reptilebrain/xtm330-lcd/blob/main/docs/test-report.md) and [fan control](https://github.com/reptilebrain/xtm330-fan-control/blob/main/docs/test-report.md). | Check file ownership and interactive controls after reinstall. |
+| Clean installation | Each APK installed alone in the isolated database. | Untested on clean hardware and outside this test plan. Restoring settings does not qualify. |
+| Boot | Services were enabled after migration. Earlier reboots with unsigned packages restored history, LCD and fan control. A [separate reboot with all three signed packages](test-report.md#signed-package-reboot-on-2026-12-13) confirmed automatic startup. | Single-component boots and disabled services passed under supervision on 14 December. No unprotected cooling trial. |
+| Upgrade | Fan 0.1.0-r1 to 0.5.1-r1 passed in isolation. Enabled and disabled hooks passed with stubs. The [combined signed upgrade](#signed-upgrade) passed on hardware. [LuCI 0.8.0-r3 to 0.8.0-r4](test-report.md#individual-signed-upgrade-on-2026-12-13) and [LCD 0.8.0-r2 to 0.8.0-r3](https://github.com/reptilebrain/xtm330-lcd/blob/main/docs/test-report.md) each passed separate signed upgrades with the service running and enabled, then stopped and disabled. | Both also started from stopped with autostart enabled on 14 December. Defer the individual signed fan upgrade until a newer signed release exists. |
+| Persistence | Migration retained LCD settings and the fan curve. Sentinel files survived isolated transactions. All 17 settings files survived the signed upgrade and subsequent reboot. The 26 package files, both APK public keys and startup links also matched after reboot. All these checks passed after each reinstall. | Restoration to 25.12.5 passed. Forward upgrade to 25.12.6 failed. History in /tmp is transient. |
+| Removal and reinstall | After isolated host trials and router simulations, each signed APK was removed and reinstalled separately on 2026-12-13 without rebooting. See [LuCI](test-report.md#removal-and-reinstallation-on-2026-12-13), [LCD](https://github.com/reptilebrain/xtm330-lcd/blob/main/docs/test-report.md) and [fan control](https://github.com/reptilebrain/xtm330-fan-control/blob/main/docs/test-report.md). | APK ownership matched all 26 files after the boot trials (18 LuCI, five LCD, three fan). Repeat browser and physical controls after recovery. |
 | Independence | No sibling dependency. Host database tests covered standalone and combined installs. Each component ran alone and all three pairs continued operating on hardware. LuCI RPC reflected removal and return of each companion. | Verify the visible controls in an authenticated session. |
-| Failed transaction | Recovery procedure only. | On a spare device, test missing dependencies and failed hooks, then verify recovery and cooling before any reboot. |
+| Failed transaction | Isolated APK 3.0.5 tests rejected missing dependencies for each package. Script launch failures (exit 127) left packages listed as installed. Removal and reinstall with scripts disabled restored files in the SDK copy. | On a spare device, test missing dependencies and failed hooks, then verify recovery and cooling before any reboot. |
 
 Before a trial, record package versions, hashes, boot flags, service state and a cooling baseline. Keep known-good APKs, manual files, configuration and a recovery image off-device. Arrange console access and supervised cooling. Check the planned transaction with `apk add --simulate` using the same options and local file as the intended install. Stop on unexpected removals or file conflicts.
 

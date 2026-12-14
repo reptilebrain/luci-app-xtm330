@@ -228,4 +228,27 @@ These trials did not cover a stopped service with autostart enabled,
 an authenticated browser session, physical keypad checks or an individual
 fan package upgrade.
 
+## Boot and recovery on 2026-12-14
+
+On one WatchGuard XTM 330 (NC5AE7) with OpenWrt 25.12.5 and luci-app-xtm330 0.8.0-r4,
+the history service started with only the LuCI package installed. RPC returned fresh samples. History stayed inactive when disabled at boot.
+
+The separate signed 0.8.0-r3 to 0.8.0-r4 upgrade started the stopped history service because autostart was enabled. The companion process ID stayed unchanged.
+
+Five supervised boots covered each package alone, history and LCD
+disabled together, and fan autostart disabled separately. The 17 settings
+files and two public keys matched after each boot. **A temporary cooling
+script selected manual PWM1 252 when fan control was absent or disabled.**
+Do not rely on an earlier hardware setting surviving a reboot.
+
+The official 25.12.6 image lost all seven Ethernet ports during PHY setup.
+After serial failsafe recovery to 25.12.5 and signed offline reinstall,
+the 17 settings files, both keys and all 26 XTM package files matched
+the original hashes. History advanced and WAN was up.
+
+[Serial recovery and firmware limits](serial-recovery.md) covers the separate archive permissions issue,
+the 46 other package version changes and the driver fix awaiting testing.
+Clean installation, interactive browser and keypad checks after recovery,
+and recovery from a failed APK hook on hardware remain unverified.
+
 [Back to the documentation index](../README.md#documentation)
