@@ -11,8 +11,9 @@ build and an attended firmware upgrade are separate workflows.
 On one XTM 330, [hardware checks](test-report.md#published-apks-on-2026-12-13) covered
 0.8.0-r4 running without the other two packages and a separate reboot
 with all three GitHub Release APKs installed. All 17 configuration files
-matched the backup after reboot. Clean installation and boot with only
-one package remain untested.
+matched the backup after reboot. [Supervised boot and recovery](test-report.md#boot-and-recovery-on-2026-12-14)
+covered single-package startup and disabled services. Clean installation
+remains untested. [Serial recovery and firmware limits](serial-recovery.md) explains why we stayed on 25.12.5.
 
 The [reinstallation test](test-report.md#direct-start-on-reinstallation) used a locally
 signed 0.8.0-r4 candidate on one XTM 330. The service started without
@@ -141,6 +142,7 @@ The upgrade hook checks whether autostart is enabled. In the
 `xtm330-history` restarted when running with autostart enabled.
 When stopped with autostart disabled, it stayed stopped and disabled.
 Stopping the service alone leaves its autostart setting unchanged.
+The 14 December upgrade started the stopped service with autostart enabled.
 
 ## Existing manual installations
 
