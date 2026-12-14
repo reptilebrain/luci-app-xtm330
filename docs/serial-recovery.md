@@ -147,4 +147,28 @@ before returning a recovered system to service. In particular,
 against the distribution patches and enabled features. We did not
 assess exposure or bulk-upgrade the restored system.
 
+### Package updates after recovery
+
+On 2026-12-14, the operator updated packages in stages on the recovered
+25.12.5 system. These counts describe the observed transactions on one
+device. They are not a general upgrade procedure.
+
+| Stage | Packages changed |
+| --- | ---: |
+| Mbed TLS, CA bundle and dnsmasq | 3 |
+| rpcd, uHTTPd and CGI support | 8 |
+| BusyBox, libubox and libblobmsg-json | 3 |
+| LuCI (15) and ucode (11) | 26 |
+| zlib, jshn, libjson-script, px5g-mbedtls and owut | 5 |
+| PPP and Wi-Fi packages | 7 |
+| netifd and odhcp6c | 2 |
+
+The final inventory included `libmbedtls21` 3.6.8-r1. The 54 version
+changes count from the restored baseline and include updates beyond
+the rollback differences. Updating user space did not replace the
+firmware or test the Ethernet driver fix.
+
+See the [final reboot checks](test-report.md#openwrt-package-updates-on-2026-12-14)
+for the scope of file verification and the outstanding IPv6 limitation.
+
 [Back to the documentation index](../README.md#documentation)
