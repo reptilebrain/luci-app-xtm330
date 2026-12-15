@@ -1,8 +1,26 @@
 # Install and maintain the LuCI app
 
-**[Latest release](https://github.com/reptilebrain/luci-app-xtm330/releases/latest)** · [Signed APK (0.8.0-r4)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/luci-app-xtm330-0.8.0-r4.apk) · [SHA-256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/luci-app-xtm330-0.8.0-r4.apk.sha256) · [Public key](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r4)
+**Recommended for OpenWrt 25.12.5** · [HardHQ APK repository](https://apk.hardhq.com/)
 
 **Firmware warning.** On this XTM 330, OpenWrt 25.12.6 lost all seven Ethernet ports. [Boot tests and recovery to 25.12.5](test-report.md#boot-and-recovery-on-2026-12-14).
+
+Back up the router first. [Verify the key and add the repository once](packaging.md#install-from-hardhq).
+If you installed files manually, [review migration steps](packaging.md#existing-manual-installations) before proceeding.
+After setup, review the simulation.
+
+```sh
+apk add --simulate luci-app-xtm330
+```
+
+If the proposed changes are expected, install the package.
+
+```sh
+apk add luci-app-xtm330
+```
+
+**Alternative download from GitHub Releases**
+
+**[Latest release](https://github.com/reptilebrain/luci-app-xtm330/releases/latest)** · [Signed APK (0.8.0-r4)](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/luci-app-xtm330-0.8.0-r4.apk) · [SHA-256](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/luci-app-xtm330-0.8.0-r4.apk.sha256) · [Public key](https://github.com/reptilebrain/luci-app-xtm330/releases/download/v0.8.0-r4/hardhq-xtm330-2026.pem) · [Release notes](https://github.com/reptilebrain/luci-app-xtm330/releases/tag/v0.8.0-r4)
 
 Verify the HardHQ public key and signature first. [Hardware checks](test-report.md#published-apks-on-2026-12-13) covered 0.8.0-r4 running alone and a reboot with all three published packages installed. The [signed upgrade from 0.8.0-r3 to 0.8.0-r4](test-report.md#individual-signed-upgrade-on-2026-12-13) preserved the autostart setting in the first two trials. Clean installation remains untested. Do not install over manual files. [Verify the APK](packaging.md#download-and-verify) and read the [migration precautions](packaging.md#existing-manual-installations) before the [installation trial](packaging.md#clean-device-trial-unverified). The manual steps below are an alternative.
 

@@ -102,15 +102,30 @@ local build, signs it with APK Tools 3 and verifies the result in an isolated
 key directory. The SDK's trust bypass is confined to processing unsigned
 inputs and isolated tests. No production key is supplied to GitHub.
 
-## Proposed HardHQ feed
+## HardHQ APK repository
 
-**Design only.** GitHub Releases remains the download channel. No HardHQ endpoint or key is provisioned. A feed would simplify dependency resolution and updates, at the cost of operating a trusted publisher and maintaining a compatible package set.
+[HardHQ](https://apk.hardhq.com/) is the recommended source for stable packages
+on the tested XTM 330 running 25.12.5. [Configure the repository once](packaging.md#install-from-hardhq)
+and install only the components you need. GitHub Releases remains available for
+pinned downloads. Keep experimental builds out of the stable feed.
+
+On 2026-12-15, APK Tools 3.0.5 on one physical XTM 330 listed the three versions
+[above](#what-works-together) from HardHQ. The router already trusted the verified
+key. It downloaded all three packages through the public HTTPS endpoint, verified
+the signed index and packages and matched the SHA-256 manifest. The installed
+package list and 22 previously recorded files were unchanged. No reboot, fresh
+installation or upgrade from the feed took place. An isolated client also
+rejected unknown keys and modified downloads.
+
+### Publisher checklist
+
+These recommendations include untested procedures for key rotation and disaster recovery.
 
 1. Qualify a HardHQ HTTPS static host with read-only public access, restricted publishing, logs and snapshot retention. Use separate paths for OpenWrt release, target and ABI, starting with 25.12.5, mpc85xx/p2020 and powerpc_8548. Include the two noarch packages in that tested set. Keep kernel dependencies in the matching OpenWrt feeds.
 2. Build from reviewed, protected tags in an unprivileged job. Record commit, toolchain, dependencies and hashes. Require a second approval before a separate signer accepts a manifest. Never expose signing keys to PRs, Git, public hosting, build logs or artifacts. Restrict signing to the three package names and keep encrypted offline recovery material.
 3. Sign final APKs and generate a signed `packages.adb` index using the matching SDK. Generate checksums **after** signing. Verify all signatures in a clean trust store and reject unknown keys, altered files, stale indexes and mismatched versions. Publish immutable files first and switch the index atomically. Keep previous snapshots and audit records.
 4. Distribute the public key fingerprint through an independent authenticated channel. Verify it before enrolling the key. Test trust scope, repository selection and upgrades on a spare device without `--allow-untrusted`. Do not assume a trusted key is limited to one feed. Avoid unattended cooling updates.
-5. Rotate keys with a verified overlap period and rebuild the index. On compromise freeze publication, revoke client trust, replace the key out of band and re-sign reviewed packages. Rehearse rollback and stale mirror recovery before opening the feed.
+5. Rotate keys with a verified overlap period and rebuild the index. On compromise freeze publication, revoke client trust, replace the key out of band and re-sign reviewed packages. Rehearse rollback and stale mirror recovery before resuming publication.
 
 References: [OpenWrt APK guide](https://openwrt.org/docs/guide-user/additional-software/apk) and [OpenWrt package index build](https://github.com/openwrt/openwrt/blob/main/package/Makefile).
 
